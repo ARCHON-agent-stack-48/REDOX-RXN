@@ -423,6 +423,7 @@ This folder contains the project blueprint and supporting contract notes:
 | [Team decision sheet](./REDOX/block1-team-decision-sheet.md) | Decisions requiring team agreement and sign-off |
 | [Decision guide](./REDOX/block1-decisions-explained.md) | Plain-language explanation of open design choices |
 | [Ishaan's work blocks](./REDOX/ishaan-work-blocks.md) | Controller and integration delivery sequence |
+| [Ishaan's Block 1 contract proposal](./docs/BLOCK1_ISHAAN_CONTRACT_PROPOSAL.md) | Proposed contract and owner sign-off register; not yet team-approved |
 
 The project overview in this README follows the **Team Working Blueprint, refined draft v1.1 (6 December 2026)** supplied for the project. Where implementation details or team decisions are not settled, this README identifies them as proposals or open decisions rather than inventing answers.
 
