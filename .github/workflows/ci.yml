@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install test dependency
+        run: pip install -r requirements-dev.txt
+      - name: Offline test suite
+        run: python -m pytest -q
+      - name: Demo must produce the published scorecard
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m redox demo \
+            --out /tmp/redox-ci \
+            --key /tmp/redox-ci-seal.key \
+            --operator ci \
+            --no-record-decision
+          python -m redox verify --run /tmp/redox-ci/v1 --key /tmp/redox-ci-seal.key
+          python -m redox verify --run /tmp/redox-ci/v2 --key /tmp/redox-ci-seal.key
