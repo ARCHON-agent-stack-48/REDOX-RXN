@@ -11,5 +11,7 @@ Team working documents for the 48-hour build. The product overview is in [`../RE
 | [Product Principles](./REDOX_RXN_PRINCIPLES_EN.md) | The design rulebook: AI proposes, rules verify, human decides |
 | [Block 1 Reply](./BLOCK1_REPLY_EN.md) | Proposed decisions on the Block 1 team decision sheet |
 | [Team Pack](./REDOX_RXN_TEAM_PACK.md) | All four core docs in one file for quick reading |
+| [Security Core](./SECURITY_CORE.md) | **Implemented:** wall engine, gateway, verifier, event log, seal, Trust Report, CLI, and integration contract |
 
-**Rule:** docs only until kickoff. No product code before the 48h clock starts. After H+24, scope is frozen.
+**Status:** kickoff has started. The proof core is in `src/redox/`; the dashboard and
+live model adapter are still in progress. After H+24, scope is frozen.

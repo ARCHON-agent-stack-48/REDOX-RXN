@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.env
+
+# Generated runtime artifacts (never commit the seal key or run evidence by default)
+runs/
+runtime/
+*.log
+
+# macOS
+.DS_Store

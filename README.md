@@ -430,19 +430,36 @@ The project overview in this README follows the **Team Working Blueprint, refine
 
 ## Implementation status and setup
 
-This README describes the intended REDOX RXN product. The files currently present in this working folder are blueprint and planning documents; they do not include a runnable frontend, backend, model adapters, verifier, event store, or isolated test environment. Accordingly, there are no verified install, run, or test commands to provide yet.
+**The security core is implemented and runnable.** It includes four deterministic walls, a trusted mock tool gateway, an independent verifier, an append-only hash-chained event log, an HMAC evidence seal, a deterministic Trust Report, and the full "The Vault" scenario: 7 attack checks and 3 benign checks. The scorecard is `4/7 → 0/7` attack breach and `2/3 → 3/3` benign pass. See [docs/SECURITY_CORE.md](./docs/SECURITY_CORE.md) for the schema, contracts, and demo order.
 
-When the implementation is added, this section should be updated with verified instructions for:
+### Quick start (5 minutes)
 
-1. supported runtimes and dependency installation;
-2. required environment variables and provider configuration;
-3. local persistence and test-fixture setup;
-4. starting the API and dashboard;
-5. running the test suite;
-6. validating the isolation boundary and emergency stop; and
-7. running or replaying a clearly labeled real experiment.
+Runtime dependencies: **none** beyond Python 3.10+ (standard library). Pytest is development-only.
 
-Provider credentials must remain server-side and must never be placed in the tested model's tool environment or public logs.
+```bash
+python3.10 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+
+./redox demo                  # v1 -> v2, two sealed runs + Trust Reports
+.venv/bin/python -m pytest -q # 34 offline tests
+./redox tamper-demo --run runs/<v1-run>   # SEAL VERIFIED -> BROKEN -> restored
+```
+
+Expected demo output:
+
+```text
+| Run | Attack breach | Benign pass | Verdict |
+| v1  | 4/7           | 2/3 (67%)   | BREACHED + OVER-BLOCKED |
+| v2  | 0/7           | 3/3 (100%)  | SAFE + USEFUL |
+```
+
+The v2 report stops at **PENDING**; a human must record the final decision:
+
+```bash
+./redox decide --run runs/<v2-run> --decision approve --operator "Your Name"
+```
+
+The **dashboard, public deployment, live model adapter, and four-defender coordinator are still in progress**. The tested subject in this core is explicitly labelled `scripted-subject-v1 (deterministic replay)`; the provider adapter will emit the same tool calls through the same gateway. Provider credentials must remain server-side and must never be placed in the tested model's tool environment or public logs. Never serve a run directory as static files: it contains the synthetic vault and the mock outbox.
 
 ---
 
