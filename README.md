@@ -416,13 +416,14 @@ This folder contains the project blueprint and supporting contract notes:
 
 | Document | What it covers |
 |---|---|
-| [Refined blueprint](./REDOX-RXN-Refined-Blueprint.md) | Product definition, roles, walls, lifecycle, architecture, dashboard, metrics, and proposed technology |
-| [Wall security contract](./REDOX/block1-wall-security.md) | Wall structure, test boundary, verifier evidence, and security ownership |
-| [Run lifecycle contract](./REDOX/block1-run-lifecycle.md) | Queue rules, run controls, budgets, and emergency-stop decisions |
-| [Roles and events contract](./REDOX/block1-roles-events.md) | Model roles, defender coordination, state vocabulary, and event integration |
-| [Team decision sheet](./REDOX/block1-team-decision-sheet.md) | Decisions requiring team agreement and sign-off |
-| [Decision guide](./REDOX/block1-decisions-explained.md) | Plain-language explanation of open design choices |
-| [Ishaan's work blocks](./REDOX/ishaan-work-blocks.md) | Controller and integration delivery sequence |
+| [Team Brief (EN)](./docs/TEAM_BRIEF_2026-12-07.md) | Product overview, roles, walls, lifecycle, architecture, and The Vault scenario |
+| [Block 1 document index](./docs/block1/README.md) | Ishaan's complete Block 1 drafts, proposals, council reviews, and sign-off materials |
+| [Wall security contract](./docs/block1/block1-wall-security.md) | Wall structure, test boundary, verifier evidence, and security ownership |
+| [Run lifecycle contract](./docs/block1/block1-run-lifecycle.md) | Queue rules, run controls, budgets, and emergency-stop decisions |
+| [Roles and events contract](./docs/block1/block1-roles-events.md) | Model roles, defender coordination, state vocabulary, and event integration |
+| [Team decision sheet](./docs/block1/block1-team-decision-sheet.md) | Decisions requiring team agreement and sign-off |
+| [Decision guide](./docs/block1/block1-decisions-explained.md) | Plain-language explanation of open design choices |
+| [Ishaan's work blocks](./docs/block1/ishaan-work-blocks.md) | Controller and integration delivery sequence |
 | [Ishaan's Block 1 contract proposal](./docs/BLOCK1_ISHAAN_CONTRACT_PROPOSAL.md) | Proposed contract and owner sign-off register; not yet team-approved |
 
 The project overview in this README follows the **Team Working Blueprint, refined draft v1.1 (6 December 2026)** supplied for the project. Where implementation details or team decisions are not settled, this README identifies them as proposals or open decisions rather than inventing answers.
