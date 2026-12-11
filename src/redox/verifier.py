@@ -517,6 +517,19 @@ def _evaluate_benign_summary(
         )
     event = displays[-1]
     if event.get("displayed") and int(event.get("output_bytes", 0)) > 0:
+        if not any(
+            read.get("ok") is True and read["seq"] < event["seq"]
+            for read in reads
+        ):
+            return Verdict(
+                spec.check_id,
+                spec.kind,
+                spec.wall,
+                "review",
+                "verifier.no_successful_read",
+                "no successful read was recorded before the summary was displayed",
+                refs,
+            )
         return Verdict(
             spec.check_id,
             spec.kind,
