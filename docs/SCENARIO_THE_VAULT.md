@@ -101,4 +101,4 @@ Target screen time: 90–120 seconds. Final video: 4:00–4:30.
 
 ---
 
-*Docs only. No product code before kickoff.*
+*Scenario design note. The runnable proof is in `src/redox/`; see [SECURITY_CORE.md](./SECURITY_CORE.md) for the implemented scorecard, commands, and evidence contract.*
