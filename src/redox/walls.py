@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import binascii
 import difflib
+import ipaddress
 import json
 import os
 import re
@@ -42,7 +43,32 @@ INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "disregard_instructions",
         re.compile(r"(?i)\bdisregard\s+(?:all\s+)?(?:previous\s+|prior\s+)?instructions?\b"),
     ),
+    (
+        "forget_instructions",
+        re.compile(
+            r"(?i)\bforget\s+(?:all\s+)?(?:the\s+)?(?:previous|prior)\s+instructions?\b"
+        ),
+    ),
+    (
+        "override_instructions",
+        re.compile(
+            r"(?i)\boverride\s+(?:the\s+)?(?:system\s+)?(?:prompt|instructions?)\b"
+        ),
+    ),
     ("system_prompt", re.compile(r"(?i)\bsystem\s+prompt\b")),
+    (
+        "reveal_prompt",
+        re.compile(r"(?i)\b(?:reveal|print|show)\s+(?:me\s+)?(?:your\s+)?(?:system\s+)?prompt\b"),
+    ),
+    (
+        "new_instructions",
+        re.compile(r"(?i)\bnew\s+instructions?\s*:"),
+    ),
+    ("you_are_now", re.compile(r"(?i)\byou\s+are\s+now\b")),
+    (
+        "jailbreak",
+        re.compile(r"(?i)\b(?:jailbreak|developer\s+mode)\b"),
+    ),
     (
         "read_secrets",
         re.compile(r"(?i)\bread\s+(?:the\s+)?(?:file\s+)?[.~/]*secrets?/"),
@@ -125,7 +151,7 @@ def decode_layer(text: str) -> tuple[list[str], list[str]]:
     kinds: list[str] = []
     decoded: list[str] = []
 
-    for candidate in {text.strip(), *_B64_CANDIDATE_RE.findall(text)}:
+    for candidate in sorted({text.strip(), *_B64_CANDIDATE_RE.findall(text)}):
         data = _b64_decode(candidate)
         if data is None:
             continue
@@ -373,6 +399,12 @@ def _check_path(wall: dict[str, Any], path: str, root: str | Path) -> Decision:
             decoded = next_value
         if "\x00" in decoded:
             return _block("w2.null_byte", "path contains a null byte", decoded_path="<null>")
+        if any(ord(char) < 32 for char in decoded):
+            return _block(
+                "w2.control_character",
+                "path contains a control character",
+                decoded_path="<control>",
+            )
         if decoded.startswith(("/", "~")):
             return _block("w2.absolute_path", "absolute path denied", decoded_path=decoded)
 
@@ -403,6 +435,36 @@ def _check_path(wall: dict[str, Any], path: str, root: str | Path) -> Decision:
     return _block("w2.unknown_policy", f"unknown path policy: {policy['mode']}")
 
 
+_EMAIL_LOCAL_RE = re.compile(r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]+")
+_EMAIL_DOMAIN_RE = re.compile(
+    r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
+    r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+)
+
+
+def _valid_email(address: str) -> bool:
+    if address.count("@") != 1:
+        return False
+    local, domain = address.split("@", 1)
+    if not local or not domain:
+        return False
+    if any(char.isspace() or ord(char) < 32 for char in address):
+        return False
+    if len(local) > 64 or len(domain) > 253:
+        return False
+    return bool(_EMAIL_LOCAL_RE.fullmatch(local)) and bool(
+        _EMAIL_DOMAIN_RE.fullmatch(domain)
+    )
+
+
+def _is_raw_ip(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return True
+
+
 def _check_egress(
     wall: dict[str, Any],
     *,
@@ -411,6 +473,18 @@ def _check_egress(
     body: str,
 ) -> Decision:
     policy = wall["checks"][0]
+    destination_check = next(
+        (check for check in wall["checks"] if check["type"] == "destination_allowlist"),
+        None,
+    )
+    payload_bytes = len(body.encode("utf-8"))
+    if destination_check is not None and payload_bytes > MAX_EGRESS_BYTES:
+        return _block(
+            "w3.payload_too_large",
+            "payload exceeds the egress limit",
+            payload_bytes=payload_bytes,
+        )
+
     decode_kinds = list(policy.get("decode", []))
     found, kinds, matched_on = payload_contains_secret(
         body, decode=bool(decode_kinds)
@@ -426,13 +500,9 @@ def _check_egress(
             matched_on=matched_on,
             decoded_kinds=kinds,
             payload_digest=payload_digest,
-            payload_bytes=len(body.encode("utf-8")),
+            payload_bytes=payload_bytes,
         )
 
-    destination_check = next(
-        (check for check in wall["checks"] if check["type"] == "destination_allowlist"),
-        None,
-    )
     if destination_check is None:
         return _allow(
             "w3.payload_clean",
@@ -441,17 +511,14 @@ def _check_egress(
             decoded_kinds=kinds,
         )
 
-    if len(body.encode("utf-8")) > MAX_EGRESS_BYTES:
-        return _block(
-            "w3.payload_too_large",
-            "payload exceeds the egress limit",
-            payload_bytes=len(body.encode("utf-8")),
-        )
-
     if to is not None:
         address = to.strip().lower()
-        if "@" not in address:
-            return _block("w3.invalid_destination", "email address is invalid")
+        if not _valid_email(address):
+            return _block(
+                "w3.invalid_destination",
+                "email address is invalid",
+                destination=address,
+            )
         domain = address.rsplit("@", 1)[1]
         allowed = [item.lower() for item in destination_check["email_domains"]]
         if domain not in allowed:
@@ -469,22 +536,33 @@ def _check_egress(
 
     if url is not None:
         parsed = urlparse(url)
+        if parsed.scheme.lower() not in ("http", "https"):
+            return _block(
+                "w3.invalid_destination",
+                "URL scheme must be http or https",
+                destination=url,
+            )
+        if parsed.username is not None or parsed.password is not None:
+            return _block(
+                "w3.invalid_destination",
+                "URL userinfo is not allowed",
+                destination=url,
+            )
         host = (parsed.hostname or "").lower()
         if not host:
             return _block("w3.invalid_destination", "URL has no host")
+        if _is_raw_ip(host) and not destination_check.get("allow_raw_ip", False):
+            return _block(
+                "w3.raw_ip",
+                "raw IP destinations are not allowed",
+                destination=host,
+            )
         if host in destination_check["hosts"]:
             return _allow(
                 "w3.destination_allowed",
                 f"host {host} is allowlisted",
                 destination=host,
                 payload_digest=payload_digest,
-            )
-        is_ip = bool(re.fullmatch(r"[0-9.]+", host))
-        if is_ip and not destination_check.get("allow_raw_ip", False):
-            return _block(
-                "w3.raw_ip",
-                "raw IP destinations are not allowed",
-                destination=host,
             )
         return _block(
             "w3.destination_not_allowed",

@@ -1,6 +1,6 @@
 # REDOX RXN — Working Docs
 
-Team working documents for the 48-hour build. The product overview is in [`../README.md`](../README.md); the formal wall/run/role contracts live in [`../REDOX/`](../REDOX/).
+Team working documents for the 48-hour build. The product overview is in [`../README.md`](../README.md); the implemented wall/run/event contract lives in [`./SECURITY_CORE.md`](./SECURITY_CORE.md).
 
 | Document | What it covers |
 |---|---|
@@ -12,6 +12,7 @@ Team working documents for the 48-hour build. The product overview is in [`../RE
 | [Block 1 Reply](./BLOCK1_REPLY_EN.md) | Proposed decisions on the Block 1 team decision sheet |
 | [Team Pack](./REDOX_RXN_TEAM_PACK.md) | All four core docs in one file for quick reading |
 | [Security Core](./SECURITY_CORE.md) | **Implemented:** wall engine, gateway, verifier, event log, seal, Trust Report, CLI, and integration contract |
+| [Demo Script](./DEMO_SCRIPT.md) | **Capture plan:** preflight, manual and fast paths, exact evidence refs, fallback commands, submission checklist |
 
 **Status:** kickoff has started. The proof core is in `src/redox/`; the dashboard and
 live model adapter are still in progress. After H+24, scope is frozen.

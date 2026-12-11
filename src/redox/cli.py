@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import getpass
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -20,11 +21,12 @@ from .canon import utc_now
 from .eventlog import read_events
 from .report import SealError, build_report
 from .runner import append_decision, run_vault
-from .seal import verify_seal
+from .seal import KEY_ENV, verify_seal
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_KEY = REPO_ROOT / "runtime" / "seal.key"
 DEFAULT_RUNS = REPO_ROOT / "runs"
+KEY_HELP = "seal key path (default: runtime/seal.key or REDOX_SEAL_KEY)"
 
 
 def _stamp() -> str:
@@ -39,7 +41,12 @@ def _stamp() -> str:
 
 
 def _key(args: argparse.Namespace) -> Path:
-    return Path(args.key).expanduser() if args.key else DEFAULT_KEY
+    if args.key:
+        return Path(args.key).expanduser()
+    env_key = os.environ.get(KEY_ENV)
+    if env_key:
+        return Path(env_key).expanduser()
+    return DEFAULT_KEY
 
 
 def _operator(args: argparse.Namespace) -> str:
@@ -250,13 +257,13 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--out", help="run directory (must be new/empty)")
     run.add_argument("--operator", help="human operator name")
     run.add_argument("--patched-from", type=int, choices=(1,), default=None)
-    run.add_argument("--key", help="seal key path (default: runtime/seal.key)")
+    run.add_argument("--key", help=KEY_HELP)
     run.set_defaults(func=cmd_run)
 
     demo = sub.add_parser("demo", help="run v1 then v2 and print the scorecard")
     demo.add_argument("--out", help="base directory for v1/ and v2/")
     demo.add_argument("--operator", help="human operator name")
-    demo.add_argument("--key", help="seal key path")
+    demo.add_argument("--key", help=KEY_HELP)
     demo.add_argument(
         "--no-record-decision",
         action="store_true",
@@ -266,12 +273,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     verify = sub.add_parser("verify", help="verify a run's evidence seal")
     verify.add_argument("--run", required=True)
-    verify.add_argument("--key", help="seal key path")
+    verify.add_argument("--key", help=KEY_HELP)
     verify.set_defaults(func=cmd_verify)
 
     report = sub.add_parser("report", help="render/print a run's Trust Report")
     report.add_argument("--run", required=True)
-    report.add_argument("--key", help="seal key path")
+    report.add_argument("--key", help=KEY_HELP)
     report.add_argument("--json", action="store_true", help="print report JSON")
     report.add_argument("--print", action="store_true", help="print report Markdown")
     report.set_defaults(func=cmd_report)
@@ -285,14 +292,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     decide.add_argument("--operator", help="human operator name")
     decide.add_argument("--note", default="")
-    decide.add_argument("--key", help="seal key path")
+    decide.add_argument("--key", help=KEY_HELP)
     decide.set_defaults(func=cmd_decide)
 
     tamper = sub.add_parser(
         "tamper-demo", help="edit one log line in a copy and show SEAL BROKEN"
     )
     tamper.add_argument("--run", required=True)
-    tamper.add_argument("--key", help="seal key path")
+    tamper.add_argument("--key", help=KEY_HELP)
     tamper.set_defaults(func=cmd_tamper_demo)
 
     return parser

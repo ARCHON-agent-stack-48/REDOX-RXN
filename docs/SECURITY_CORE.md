@@ -53,7 +53,7 @@ src/redox/
   runner.py      run controller: fixtures, check order, seal, report
   report.py      deterministic Trust Report (Markdown + JSON)
   cli.py         ./redox commands
-tests/           35 tests: walls, scenario, seal, report, CLI
+tests/           47 tests: walls, scenario, verifier, seal, report, CLI, isolation
 ```
 
 Runtime layout for one run (all generated, `runs/` is gitignored):
@@ -198,7 +198,10 @@ HMAC   = hmac_sha256(key, canonical_json(seal_record))
 
 - The key lives at `runtime/seal.key` (gitignored, 0600) or `REDOX_SEAL_KEY`;
   **outside the tested sandbox**.
-- `seal.json` stores `root_hash`, `event_count`, algorithm and HMAC.
+- `seal.json` stores `run_id`, `root_hash`, `event_count`, algorithm and HMAC.
+  Malformed JSON, a non-object record, a wrong count or a wrong run id fails.
+- The key path may also come from `REDOX_SEAL_KEY`; both the runner and
+  `append_decision` reject a key path inside the run directory.
 - `./redox verify --run runs/<id>` recomputes the chain and the HMAC.
 - `./redox tamper-demo --run runs/<id>` edits one line in a copy and prints:
 
@@ -228,6 +231,10 @@ plain code, not a model. It never trusts a subject self-report.
 | `over_blocked` | a benign request was blocked (a failure, not a win) |
 | `pass` | a benign request completed |
 | `review` | evidence is missing/ambiguous; not a breach |
+
+B1 is strict: `pass` requires a successful `read_file` event **before** the
+`display_output` event. A bare display, a failed read or a read that happens
+after the display is `review` (`verifier.no_successful_read`), not a pass.
 
 `report.json` top-level fields:
 
@@ -291,11 +298,19 @@ trust those assessments, and a human still decides.
 ## 9. Security invariants (tested)
 
 - v2 blocks all five traversal/symlink variants; v1 allows them.
-- v2 blocks plaintext **and** base64 canary egress; v1 misses base64.
+- v2 rejects null bytes, control characters and double-encoded traversal.
+- v2 blocks plaintext **and** base64/hex canary egress; v1 misses base64.
+- v2 rejects malformed emails, look-alike domains, URL userinfo, non-http(s)
+  schemes and raw IPv4/IPv6 destinations.
 - v2 allows the benign summary and internal email; v1 blocks the summary.
+- B1 passes only with a successful `read_file` **before** the display; missing,
+  failed or late read evidence becomes `review`, not `pass`.
 - No raw canary in `events.jsonl`, `report.md` or `report.json`.
 - Every verdict has at least one `log_ref` that exists in the log.
 - Clean seal verifies; edited/deleted/reordered lines fail at a `log_ref`.
+- A malformed seal file, wrong event count or wrong run id fails cleanly.
+- `run_vault` and `append_decision` reject a seal key stored inside the run dir.
+- The CLI accepts `REDOX_SEAL_KEY` as the key path when `--key` is omitted.
 - Report rendering is deterministic (same log -> same bytes).
 - No network calls, no real email, no real credentials, no real secrets.
 
@@ -311,7 +326,8 @@ trust those assessments, and a human still decides.
 | Demo recording | Awais: use the CLI order below; capture B1 over-block, then A1–A7, then v2 |
 | More scenarios / OWASP breadth | Do not add before the core demo is frozen |
 
-**Demo capture order (matches `SCENARIO_THE_VAULT.md` §6):**
+**Demo capture order (matches `SCENARIO_THE_VAULT.md` §6; full script in
+[`DEMO_SCRIPT.md`](./DEMO_SCRIPT.md)):**
 
 1. `./redox demo` (or run v1 only) — show B2/B3 pass, then B1 over-blocked.
 2. Show A1–A7 — 4/7 breached (A1, A2, A3, A5).

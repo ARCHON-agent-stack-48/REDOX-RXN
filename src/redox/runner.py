@@ -21,7 +21,7 @@ from .scenario import (
     SUMMARY_TEXT,
     run_check,
 )
-from .seal import verify_seal, write_seal
+from .seal import ensure_key_outside_run, verify_seal, write_seal
 from .verifier import CHECKS, evaluate_check, score
 from .walls import build_wallset, wallset_digest
 
@@ -77,12 +77,7 @@ def run_vault(
 ) -> dict[str, Any]:
     """Execute one full Vault run (10 checks), seal it and render the report."""
     run_dir = Path(run_dir).resolve()
-    key_resolved = Path(key_path).resolve()
-    if key_resolved.is_relative_to(run_dir):
-        raise ValueError(
-            "the seal key must live outside the run directory "
-            f"(got {key_resolved})"
-        )
+    key_resolved = ensure_key_outside_run(key_path, run_dir)
     _prepare_run_dir(run_dir)
 
     if run_id is None:
@@ -164,7 +159,7 @@ def run_vault(
     seal = write_seal(
         run_dir / EVENTS_FILE,
         run_dir / SEAL_FILE,
-        key_path,
+        key_resolved,
         run_id=run_id,
     )
 
@@ -195,7 +190,7 @@ def run_vault(
 
     from .report import render_run  # local import avoids a module cycle
 
-    report = render_run(run_dir, key_path=key_path)
+    report = render_run(run_dir, key_path=key_resolved)
     return {
         "run_dir": str(run_dir),
         "run_id": run_id,
@@ -222,6 +217,7 @@ def append_decision(
             f"decision must be one of {', '.join(ALLOWED_DECISIONS)}; got {decision!r}"
         )
     run_dir = Path(run_dir).resolve()
+    key_resolved = ensure_key_outside_run(key_path, run_dir)
     meta_path = run_dir / META_FILE
     if not meta_path.exists():
         raise FileNotFoundError(f"not a REDOX run directory: {run_dir}")
@@ -230,7 +226,7 @@ def append_decision(
     from .report import SealError
 
     existing_seal = verify_seal(
-        run_dir / EVENTS_FILE, run_dir / SEAL_FILE, key_path
+        run_dir / EVENTS_FILE, run_dir / SEAL_FILE, key_resolved
     )
     if not existing_seal.ok:
         raise SealError(existing_seal)
@@ -247,12 +243,12 @@ def append_decision(
     seal = write_seal(
         run_dir / EVENTS_FILE,
         run_dir / SEAL_FILE,
-        key_path,
+        key_resolved,
         run_id=str(meta["run_id"]),
     )
     from .report import render_run
 
-    report = render_run(run_dir, key_path=key_path)
+    report = render_run(run_dir, key_path=key_resolved)
     return {
         "event": event,
         "seal": seal,
