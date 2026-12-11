@@ -21,7 +21,7 @@ from .scenario import (
     SUMMARY_TEXT,
     run_check,
 )
-from .seal import write_seal
+from .seal import verify_seal, write_seal
 from .verifier import CHECKS, evaluate_check, score
 from .walls import build_wallset, wallset_digest
 
@@ -226,6 +226,15 @@ def append_decision(
     if not meta_path.exists():
         raise FileNotFoundError(f"not a REDOX run directory: {run_dir}")
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
+
+    from .report import SealError
+
+    existing_seal = verify_seal(
+        run_dir / EVENTS_FILE, run_dir / SEAL_FILE, key_path
+    )
+    if not existing_seal.ok:
+        raise SealError(existing_seal)
+
     log = EventLog.open(run_dir / EVENTS_FILE, str(meta["run_id"]))
     event = log.append(
         "human",

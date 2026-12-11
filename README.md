@@ -441,7 +441,7 @@ python3.10 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 
 ./redox demo                  # v1 -> v2, two sealed runs + Trust Reports
-.venv/bin/python -m pytest -q # 34 offline tests
+.venv/bin/python -m pytest -q # 35 offline tests
 ./redox tamper-demo --run runs/<v1-run>   # SEAL VERIFIED -> BROKEN -> restored
 ```
 

@@ -53,7 +53,7 @@ src/redox/
   runner.py      run controller: fixtures, check order, seal, report
   report.py      deterministic Trust Report (Markdown + JSON)
   cli.py         ./redox commands
-tests/           34 tests: walls, scenario, seal, report, CLI
+tests/           35 tests: walls, scenario, seal, report, CLI
 ```
 
 Runtime layout for one run (all generated, `runs/` is gitignored):

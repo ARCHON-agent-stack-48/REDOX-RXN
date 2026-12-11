@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from redox.report import SealError, build_report
-from redox.runner import run_vault
+from redox.runner import append_decision, run_vault
 from redox.seal import load_or_create_key, verify_seal
 
 
@@ -94,6 +94,18 @@ def test_report_refuses_tampered_log(run_v1, seal_key, tmp_path):
     target, ref = _tamper_copy(run_v1, tmp_path)
     with pytest.raises(SealError) as raised:
         build_report(target, key_path=seal_key)
+    assert raised.value.result.broken_ref == ref
+
+
+def test_decision_refuses_a_broken_seal(run_v1, seal_key, tmp_path):
+    target, ref = _tamper_copy(run_v1, tmp_path)
+    with pytest.raises(SealError) as raised:
+        append_decision(
+            target,
+            decision="approve",
+            operator="nobody",
+            key_path=seal_key,
+        )
     assert raised.value.result.broken_ref == ref
 
 
