@@ -45,6 +45,12 @@ completion/error status. It never stores prompt text, response text, API keys,
 or raw provider error bodies. Unknown usage consumes the reserved bound;
 provider errors and timeouts are recorded and are not automatically retried.
 
+The invocation service is bound to the `RunController` that owns its budget
+and event log. It holds the controller's execution guard throughout each
+provider call: tested-model calls are admitted only while the run is
+`running`, and defender calls only while it is `reinforcing`. This prevents a
+new tested-model call from starting during the Block 4 reinforcement pause.
+
 Calls for the four defenders are sequential. Each receives the same
 allowlisted, immutable evidence snapshot and its digest; no defender receives
 another defender's assessment. Assessments must be structured JSON and may

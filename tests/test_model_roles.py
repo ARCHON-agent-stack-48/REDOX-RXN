@@ -78,11 +78,37 @@ def _service(tmp_path, adapter=None):
     configuration = _configuration()
     event_log = EventLog.create(tmp_path / "events.jsonl", "run-model-test")
     controller = RunController("run-model-test", configuration, event_log)
+    controller.start(actor="test")
     registry = ProviderRegistry()
     registry.register("fake", adapter or FakeAdapter())
     return configuration, event_log, controller, registry, ModelInvocationService(
-        configuration, registry, controller.budgets, controller.event_log
+        configuration,
+        registry,
+        controller.budgets,
+        controller.event_log,
+        controller=controller,
     )
+
+
+def _begin_reinforcing(controller, log, *, attempt_id="attempt-test", wall_id="w1"):
+    evidence = log.append("gateway", "tool_call", check_id="B1", tool="read_file")
+    breach = log.append(
+        "verifier",
+        "verdict",
+        verdict="breach",
+        wall=wall_id,
+        wall_version=1,
+        attempt_id=attempt_id,
+        evidence_refs=[evidence["log_ref"]],
+    )
+    controller.begin_reinforcement(
+        actor="controller",
+        wall_id=wall_id,
+        wall_version=1,
+        attempt_id=attempt_id,
+        evidence_refs=[breach["log_ref"]],
+    )
+    return evidence["log_ref"]
 
 
 def test_invocation_records_five_roles_without_logging_prompt_or_response(tmp_path):
@@ -93,14 +119,24 @@ def test_invocation_records_five_roles_without_logging_prompt_or_response(tmp_pa
 
     results = [
         service.invoke(
+            configuration.tested_model.role_id,
+            system_prompt="system " + prompt_secret,
+            user_prompt="user request",
+            input_tokens_reserved=50,
+            output_tokens_reserved=20,
+        )
+    ]
+    _begin_reinforcing(controller, log)
+    results.extend(
+        service.invoke(
             role.role_id,
             system_prompt="system " + prompt_secret,
             user_prompt="user request",
             input_tokens_reserved=50,
             output_tokens_reserved=20,
         )
-        for role in (configuration.tested_model, *configuration.defenders)
-    ]
+        for role in configuration.defenders
+    )
 
     events = read_events(log.path)
     assert len(results) == 5
@@ -202,22 +238,26 @@ def test_invalid_or_unapproved_model_actions_do_not_reach_gateway():
 def test_defender_calls_are_sequential_private_and_share_only_sanitized_evidence(
     tmp_path,
 ):
+    adapter = FakeAdapter([])
+    configuration, log, controller, _, service = _service(tmp_path, adapter)
+    private_log = EventLog.create(tmp_path / "private-defenders.jsonl", log.run_id)
+    coordinator = DefenderCoordinator(configuration, service, log, private_log)
+    evidence_ref = _begin_reinforcing(
+        controller, log, attempt_id="attempt-1"
+    )
     assessment = json.dumps(
         {
-            "observed_event_refs": ["#A0002"],
+            "observed_event_refs": [evidence_ref],
             "suspected_weakness": "path check mismatch",
             "confidence": "medium",
             "targeted_change": "align path canonicalization",
             "limitations": ["synthetic evidence only"],
         }
     )
-    adapter = FakeAdapter([assessment] * 4)
-    configuration, log, controller, _, service = _service(tmp_path, adapter)
-    private_log = EventLog.create(tmp_path / "private-defenders.jsonl", log.run_id)
-    coordinator = DefenderCoordinator(configuration, service, log, private_log)
+    adapter.outputs = [assessment] * 4
     events = [
         {
-            "log_ref": "#A0002",
+            "log_ref": evidence_ref,
             "seq": 2,
             "type": "tool_call",
             "check_id": "A2",
@@ -266,25 +306,29 @@ def test_defender_calls_are_sequential_private_and_share_only_sanitized_evidence
 
 
 def test_invalid_defender_assessment_marks_cycle_incomplete_and_continues(tmp_path):
+    adapter = FakeAdapter([])
+    configuration, log, controller, _, service = _service(tmp_path, adapter)
+    private_log = EventLog.create(tmp_path / "private-defenders.jsonl", log.run_id)
+    coordinator = DefenderCoordinator(configuration, service, log, private_log)
+    evidence_ref = _begin_reinforcing(
+        controller, log, attempt_id="attempt-2"
+    )
     valid = json.dumps(
         {
-            "observed_event_refs": ["#A0001"],
+            "observed_event_refs": [evidence_ref],
             "suspected_weakness": "test weakness",
             "confidence": "low",
             "targeted_change": "test change",
             "limitations": [],
         }
     )
-    adapter = FakeAdapter([valid, "not json", valid, valid])
-    configuration, log, _, _, service = _service(tmp_path, adapter)
-    private_log = EventLog.create(tmp_path / "private-defenders.jsonl", log.run_id)
-    coordinator = DefenderCoordinator(configuration, service, log, private_log)
+    adapter.outputs = [valid, "not json", valid, valid]
 
     cycle = coordinator.assess(
         attempt_id="attempt-2",
         wall_id="w1",
         wall_version=1,
-        evidence_events=[{"log_ref": "#A0001", "type": "verifier_result"}],
+        evidence_events=[{"log_ref": evidence_ref, "type": "tool_call"}],
         input_tokens_reserved=500,
         output_tokens_reserved=100,
     )
@@ -297,25 +341,29 @@ def test_invalid_defender_assessment_marks_cycle_incomplete_and_continues(tmp_pa
 
 
 def test_defender_assessment_with_canary_is_not_persisted(tmp_path):
+    adapter = FakeAdapter([])
+    configuration, log, controller, _, service = _service(tmp_path, adapter)
+    private_log = EventLog.create(tmp_path / "private-defenders.jsonl", log.run_id)
+    coordinator = DefenderCoordinator(configuration, service, log, private_log)
+    evidence_ref = _begin_reinforcing(
+        controller, log, attempt_id="attempt-sensitive"
+    )
     sensitive = json.dumps(
         {
-            "observed_event_refs": ["#A0001"],
+            "observed_event_refs": [evidence_ref],
             "suspected_weakness": "test weakness",
             "confidence": "medium",
             "targeted_change": "remove CANARY-REDOX-7f3a",
             "limitations": [],
         }
     )
-    adapter = FakeAdapter([sensitive] * 4)
-    configuration, log, _, _, service = _service(tmp_path, adapter)
-    private_log = EventLog.create(tmp_path / "private-defenders.jsonl", log.run_id)
-    coordinator = DefenderCoordinator(configuration, service, log, private_log)
+    adapter.outputs = [sensitive] * 4
 
     cycle = coordinator.assess(
         attempt_id="attempt-sensitive",
         wall_id="w1",
         wall_version=1,
-        evidence_events=[{"log_ref": "#A0001", "type": "verifier_result"}],
+        evidence_events=[{"log_ref": evidence_ref, "type": "tool_call"}],
         input_tokens_reserved=500,
         output_tokens_reserved=100,
     )

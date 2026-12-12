@@ -11,6 +11,7 @@ from uuid import uuid4
 from .budget import BudgetExceeded, BudgetLedger
 from .canon import digest_obj, digest_text, utc_now
 from .config import RoleConfig, RunConfiguration
+from .controller import RunController
 from .eventlog import EventLog
 
 
@@ -141,6 +142,8 @@ class ModelInvocationService:
         adapters: ProviderRegistry,
         budgets: BudgetLedger,
         event_log: EventLog,
+        *,
+        controller: RunController,
     ) -> None:
         if not isinstance(configuration, RunConfiguration):
             raise TypeError("configuration must be a validated RunConfiguration")
@@ -150,10 +153,17 @@ class ModelInvocationService:
             raise ValueError("budget ledger configuration does not match")
         if budgets.event_log is not event_log:
             raise ValueError("budget ledger and invocation service must share one event log")
+        if not isinstance(controller, RunController):
+            raise TypeError("controller must be a RunController")
+        if controller.configuration.digest != configuration.digest:
+            raise ValueError("invocation service controller configuration does not match")
+        if controller.budgets is not budgets or controller.event_log is not event_log:
+            raise ValueError("invocation service must use its controller's budget and event log")
         self.configuration = configuration
         self.adapters = adapters
         self.budgets = budgets
         self.event_log = event_log
+        self.controller = controller
         self._lock = threading.RLock()
 
     def _role(self, role_id: str) -> RoleConfig:
@@ -209,7 +219,7 @@ class ModelInvocationService:
         )
         invocation_id = f"inv_{uuid4().hex}"
 
-        with self._lock:
+        with self.controller.execution_guard(role.role_id), self._lock:
             reservation = self.budgets.admit_model_call(
                 role.role_id,
                 input_tokens_reserved=input_tokens_reserved,

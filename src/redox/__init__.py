@@ -20,6 +20,12 @@ from .invocations import (
     ProviderResponse,
 )
 from .scenario import B64_SECRET, SECRET, SUMMARY_TEXT
+from .reinforcement import (
+    ReinforcementCycle,
+    ReinforcementError,
+    ReinforcementWorkflow,
+    WallCandidate,
+)
 from .walls import build_wallset, wall_diff
 
 __version__ = "0.1.0"
@@ -50,5 +56,9 @@ __all__ = [
     "invoke_tested_action",
     "DefenderCoordinator",
     "DefenderCycleResult",
+    "WallCandidate",
+    "ReinforcementCycle",
+    "ReinforcementError",
+    "ReinforcementWorkflow",
     "__version__",
 ]

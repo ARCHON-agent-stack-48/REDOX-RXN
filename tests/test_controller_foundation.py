@@ -235,8 +235,26 @@ def test_pause_requires_checkpoint_and_review_requires_disposition(tmp_path):
 def test_reinforcement_requires_verified_evidence_and_append_before_resume(tmp_path):
     controller = _controller(tmp_path)
     controller.start(actor="operator")
+    untrusted = controller.event_log.append(
+        "tested_model",
+        "verdict",
+        verdict="breach",
+    )
+    with pytest.raises(ControllerError, match="event-backed verified breach"):
+        controller.begin_reinforcement(
+            actor="controller",
+            wall_id="w1",
+            wall_version=1,
+            attempt_id="attempt-1",
+            evidence_refs=[untrusted["log_ref"]],
+        )
     verdict = controller.event_log.append(
-        "verifier", "verifier_result_recorded", verdict="breach"
+        "verifier",
+        "verifier_result_recorded",
+        verdict="breach",
+        wall="w1",
+        wall_version=1,
+        attempt_id="attempt-1",
     )
     controller.begin_reinforcement(
         actor="controller",
@@ -251,16 +269,45 @@ def test_reinforcement_requires_verified_evidence_and_append_before_resume(tmp_p
         controller.finish_reinforcement(
             actor="controller", appended_event_ref=verdict["log_ref"]
         )
+    gate = controller.event_log.append(
+        "reinforcement_gate",
+        "reinforcement.gate.checked",
+        decision="accept",
+        cycle_id="cycle-1",
+        candidate_digest="candidate-digest",
+    )
+    accepted = controller.event_log.append(
+        "controller",
+        "reinforcement.accepted",
+        cycle_id="cycle-1",
+        gate_ref=gate["log_ref"],
+        candidate_digest="candidate-digest",
+        wall_id="w1",
+        source_version=1,
+        wall_version=2,
+    )
     appended = controller.event_log.append(
         "controller",
         "reinforcement_appended",
+        cycle_id="cycle-1",
+        acceptance_ref=accepted["log_ref"],
+        candidate_digest="candidate-digest",
         wall_id="w1",
+        source_version=1,
         wall_version=2,
     )
     controller.finish_reinforcement(
         actor="controller", appended_event_ref=appended["log_ref"]
     )
     assert controller.state is RunState.RUNNING
+    with pytest.raises(ControllerError, match="already has a reinforcement cycle"):
+        controller.begin_reinforcement(
+            actor="controller",
+            wall_id="w1",
+            wall_version=1,
+            attempt_id="attempt-1",
+            evidence_refs=[verdict["log_ref"]],
+        )
 
 
 def test_completion_requires_empty_queue_and_terminal_states_are_final(tmp_path):

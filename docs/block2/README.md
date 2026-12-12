@@ -42,6 +42,9 @@ restoring the same run.
   completed. The code does not revoke access or terminate an environment.
 - Queue scheduling, model/provider adapters, four live defender calls,
   reinforcement generation, and dashboard integration remain later blocks.
+- Block 4 adds the event-gated reinforcement lifecycle: the controller cannot
+  resume from `reinforcing` until the appended wall version is linked to an
+  accepted gate decision.
 - These APIs implement proposed controller behavior. Human/team sign-off is
   still required for transition policy, exhaustion handling, and numerical
   limits.

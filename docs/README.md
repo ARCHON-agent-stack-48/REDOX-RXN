@@ -15,8 +15,9 @@ Team working documents for the 48-hour build. The product overview is in [`../RE
 | [Ishaan's Block 2 controller foundation](./block2/README.md) | Controller config, state, budget and human-control implementation status |
 | [Ishaan's Block 3 model/defender integration](./block3/README.md) | Provider adapter boundary, gateway-routed model actions, and independent defender calls |
 | [Block 3 council decision record](./block3/COUNCIL_DECISIONS.md) | Agent vote totals, adopted implementation decisions, and remaining approvals |
+| [Ishaan's Block 4 adaptive lifecycle](./block4/README.md) | Verified-breach pause, four-assessment gate, and append-only reinforcement lifecycle |
 | [Team Pack](./REDOX_RXN_TEAM_PACK.md) | All four core docs in one file for quick reading |
 | [Security Core](./SECURITY_CORE.md) | **Implemented:** wall engine, gateway, verifier, event log, seal, Trust Report, CLI, and integration contract |
 | [Demo Script](./DEMO_SCRIPT.md) | **Capture plan:** preflight, manual and fast paths, exact evidence refs, fallback commands, submission checklist |
 
-**Status:** the proof core and offline model/defender integration foundation are in `src/redox/`; the optional HTTPS adapter is isolated in `src/redox_adapters/`. No live provider calls have been made. The dashboard remains in progress.
+**Status:** the proof core, offline model/defender integration, and event-gated Block 4 lifecycle foundation are in `src/redox/`; the optional HTTPS adapter is isolated in `src/redox_adapters/`. No live provider calls have been made. Queue execution, owner sign-off of the reinforcement gate/schema, and the dashboard remain outstanding.

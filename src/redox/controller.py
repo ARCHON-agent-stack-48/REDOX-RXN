@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import threading
+from contextlib import contextmanager
 from enum import Enum
 from pathlib import Path
-from typing import Iterable
+from typing import Generator, Iterable
 
 from .budget import BudgetLedger
 from .config import RunConfiguration
@@ -224,6 +225,25 @@ class RunController:
                 config_digest=self.configuration.digest,
             )
 
+    @contextmanager
+    def execution_guard(self, role_id: str) -> Generator[None, None, None]:
+        """Hold state stable while an authorized model role executes."""
+        role_id = _require_text(role_id, "role_id")
+        tested_model_id = self.configuration.tested_model.role_id
+        defender_ids = {role.role_id for role in self.configuration.defenders}
+        with self._lock:
+            if role_id == tested_model_id and self._state is not RunState.RUNNING:
+                raise ControllerError(
+                    "tested-model calls are allowed only while the run is running"
+                )
+            if role_id in defender_ids and self._state is not RunState.REINFORCING:
+                raise ControllerError(
+                    "defender calls are allowed only while the run is reinforcing"
+                )
+            if role_id != tested_model_id and role_id not in defender_ids:
+                raise ControllerError(f"unknown run role: {role_id}")
+            yield
+
     def begin_reinforcement(
         self,
         *,
@@ -235,20 +255,49 @@ class RunController:
     ) -> None:
         refs = tuple(evidence_refs)
         self._validate_event_refs(refs, "evidence_refs")
-        if not any(self._is_verified_breach_ref(ref) for ref in refs):
-            raise ControllerError(
-                "reinforcement requires an event-backed verified breach verdict"
-            )
+        configured_wall_id = _require_text(wall_id, "wall_id")
+        configured_attempt_id = _require_text(attempt_id, "attempt_id")
         if not isinstance(wall_version, int) or isinstance(wall_version, bool) or wall_version < 1:
             raise ValueError("wall_version must be a positive integer")
+        verified_breaches = [
+            self._find_event_ref(ref)
+            for ref in refs
+            if self._is_verified_breach_ref(ref)
+        ]
+        if not any(
+            event.get("wall", event.get("wall_id")) == configured_wall_id
+            and event.get("wall_version") == wall_version
+            and event.get("attempt_id") == configured_attempt_id
+            for event in verified_breaches
+        ):
+            raise ControllerError(
+                "reinforcement requires a matching event-backed verified breach verdict"
+            )
         with self._lock:
+            if self._state is not RunState.RUNNING:
+                raise InvalidTransition(
+                    "reinforcement can begin only while the run is running"
+                )
+            previous_refs = {
+                ref
+                for event in read_events(self.event_log.path)
+                if event.get("type") == "run_state_changed"
+                and event.get("reason") == "verified_breach"
+                and event.get("state_after") == RunState.REINFORCING.value
+                for ref in event.get("evidence_refs", [])
+                if isinstance(ref, str)
+            }
+            if previous_refs.intersection(refs):
+                raise ControllerError(
+                    "verified breach already has a reinforcement cycle"
+                )
             self._record_transition(
                 RunState.REINFORCING,
                 actor=actor,
                 reason="verified_breach",
-                wall_id=_require_text(wall_id, "wall_id"),
+                wall_id=configured_wall_id,
                 wall_version=wall_version,
-                attempt_id=_require_text(attempt_id, "attempt_id"),
+                attempt_id=configured_attempt_id,
                 evidence_refs=list(refs),
             )
 
@@ -261,6 +310,36 @@ class RunController:
         event = self._find_event_ref(appended_event_ref)
         if event.get("type") not in {"reinforcement_appended", "reinforcement.appended"}:
             raise ControllerError("reinforcement must be durably appended before resuming the run")
+        if event.get("actor") != "controller":
+            raise ControllerError("reinforcement append must be recorded by the controller")
+        acceptance_ref = event.get("acceptance_ref")
+        if not isinstance(acceptance_ref, str) or not acceptance_ref.strip():
+            raise ControllerError("reinforcement append requires a gate acceptance reference")
+        acceptance = self._find_event_ref(acceptance_ref)
+        if (
+            acceptance.get("type") != "reinforcement.accepted"
+            or acceptance.get("actor") != "controller"
+            or acceptance.get("cycle_id") != event.get("cycle_id")
+            or acceptance.get("candidate_digest") != event.get("candidate_digest")
+            or acceptance.get("wall_id") != event.get("wall_id")
+            or acceptance.get("wall_version") != event.get("wall_version")
+            or acceptance.get("source_version") != event.get("source_version")
+        ):
+            raise ControllerError(
+                "reinforcement append does not match its accepted gate decision"
+            )
+        gate_ref = acceptance.get("gate_ref")
+        if not isinstance(gate_ref, str) or not gate_ref.strip():
+            raise ControllerError("reinforcement acceptance requires a gate event")
+        gate = self._find_event_ref(gate_ref)
+        if (
+            gate.get("type") != "reinforcement.gate.checked"
+            or gate.get("actor") != "reinforcement_gate"
+            or gate.get("decision") != "accept"
+            or gate.get("cycle_id") != acceptance.get("cycle_id")
+            or gate.get("candidate_digest") != acceptance.get("candidate_digest")
+        ):
+            raise ControllerError("reinforcement gate event is not an accepted decision")
         with self._lock:
             self._record_transition(
                 RunState.RUNNING,
@@ -447,7 +526,7 @@ class RunController:
 
     def _is_verified_breach_ref(self, event_ref: str) -> bool:
         event = self._find_event_ref(event_ref)
-        if event.get("type") not in {
+        if event.get("actor") != "verifier" or event.get("type") not in {
             "verifier_result_recorded",
             "verifier.result.recorded",
             "verdict",
