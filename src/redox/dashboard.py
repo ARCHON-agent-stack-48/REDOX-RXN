@@ -13,6 +13,7 @@ from urllib.parse import unquote, urlsplit
 
 from .controller import RunState
 from .eventlog import read_events, verify_chain
+from .queue import QueueError, project_queue_events
 
 _RUN_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
 _STATIC_ROOT = Path(__file__).with_name("dashboard")
@@ -28,6 +29,34 @@ _SAFE_REASONS = {
     "external_emergency_stop",
     "operator_requested",
 }
+_SAFE_QUEUE_REASONS = {
+    "scheduler_started_attempt",
+    "first_no_breach",
+    "two_no_breach_attempts",
+    "verified_breach",
+    "repeat_addressed_weakness",
+    "reinforcement_appended",
+    "retry",
+    "reinforcement",
+    "human_terminated",
+    "cancelled_by_termination",
+    "emergency_stop_cancellation",
+    "controller_budget_stop",
+    "needs_review",
+}
+_QUEUE_ITEM_SCALARS = (
+    "queue_item_id",
+    "wall_id",
+    "wall_version",
+    "source_version",
+    "creation_seq",
+    "disposition",
+    "attempt_count",
+    "attempt_limit",
+    "last_verdict",
+    "last_verdict_ref",
+    "reason",
+)
 
 
 class DashboardDataError(ValueError):
@@ -72,6 +101,34 @@ def _event_fields(event: dict[str, Any]) -> dict[str, Any]:
         "reinforcement.accepted": ("cycle_id", "wall_id", "wall_version"),
         "reinforcement_appended": ("cycle_id", "wall_id", "wall_version"),
         "reinforcement.appended": ("cycle_id", "wall_id", "wall_version"),
+        "queue.initialized": ("creation_seq", "attempt_limit"),
+        "queue.item.created": ("reason",),
+        "queue.item.updated": (
+            "previous_disposition",
+            "reason",
+            "verdict_ref",
+            "requested_by",
+        ),
+        "queue.order.updated": ("reason",),
+        "queue.attempt.recorded": (
+            "queue_item_id",
+            "wall_id",
+            "wall_version",
+            "attempt_number",
+            "attempt_id",
+            "verdict",
+            "verdict_ref",
+            "weakness_id",
+        ),
+        "queue.reinforcement.linked": (
+            "queue_item_id",
+            "reinforced_item_id",
+            "wall_id",
+            "source_version",
+            "wall_version",
+            "appended_ref",
+            "targeted_weakness",
+        ),
     }.get(event_type, ())
 
     for key in allowed_fields:
@@ -114,6 +171,32 @@ def _event_fields(event: dict[str, Any]) -> dict[str, Any]:
             if value is not None and value not in {state.value for state in RunState}:
                 fields.pop(key, None)
 
+    if event_type.startswith("queue."):
+        for key in ("order", "order_before", "order_after"):
+            value = event.get(key)
+            if isinstance(value, list) and all(
+                isinstance(item, str) for item in value
+            ):
+                fields[key] = list(value)
+        if event_type in {"queue.item.created", "queue.item.updated"}:
+            item = event.get("item")
+            if isinstance(item, dict):
+                for key in _QUEUE_ITEM_SCALARS:
+                    value = item.get(key)
+                    if value is None:
+                        continue
+                    if isinstance(value, float) and not math.isfinite(value):
+                        continue
+                    if isinstance(value, (str, int, float, bool)):
+                        fields[key] = value
+                weaknesses = item.get("addressed_weakness_ids")
+                if isinstance(weaknesses, list) and all(
+                    isinstance(item, str) for item in weaknesses
+                ):
+                    fields["addressed_weakness_ids"] = list(weaknesses)
+        if "reason" in fields and fields["reason"] not in _SAFE_QUEUE_REASONS:
+            fields.pop("reason")
+
     return fields
 
 
@@ -144,6 +227,31 @@ def _project_event(event: dict[str, Any]) -> dict[str, Any]:
         "type": event["type"],
         "fields": _event_fields(event),
     }
+
+
+def _queue_projection(
+    events: list[dict[str, Any]], *, chain_ok: bool
+) -> dict[str, Any]:
+    if not any(
+        str(event.get("type", "")).startswith("queue.") for event in events
+    ):
+        return {
+            "recorded": False,
+            "reason": "No persisted queue-item or queue-order events are available.",
+        }
+    if not chain_ok:
+        return {
+            "recorded": False,
+            "reason": (
+                "Queue data is unavailable because the event hash chain is "
+                "inconsistent."
+            ),
+        }
+    try:
+        projection = project_queue_events(events)
+    except QueueError as exc:
+        raise DashboardDataError(f"queue projection failed: {exc}") from exc
+    return {"recorded": True, **projection}
 
 
 def _read_projection(run_dir: Path) -> dict[str, Any]:
@@ -201,10 +309,7 @@ def _read_projection(run_dir: Path) -> dict[str, Any]:
         "state_reason": state_reason,
         "tested_model_role_id": tested_model_role_id,
         "wall_ids": wall_ids,
-        "queue": {
-            "recorded": False,
-            "reason": "No persisted queue-item or queue-order events are available.",
-        },
+        "queue": _queue_projection(raw_events, chain_ok=chain.ok),
         "integrity": {
             "hash_chain_consistent": chain.ok,
             "event_count": len(raw_events),

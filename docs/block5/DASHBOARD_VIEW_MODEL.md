@@ -196,8 +196,10 @@ different prop names, should the adapter live in the dashboard layer? The
 recommended default is **yes** — keep this backend contract stable and adapt at
 the UI boundary. No semantic question is blocking approval.
 
-The actual `8e37b33` dashboard commit is still needed to run the final
-field-by-field integration test; it is not needed to approve this schema.
+The actual `8e37b33` dashboard commit is now merged into `feat/queue-contract`.
+The dashboard server consumes this projection (`_read_projection` →
+`/api/runs/{key}`) and renders the active order plus history from persisted
+queue events; `tests/test_dashboard_queue.py` covers the field mapping.
 
 ## 9. Verification
 

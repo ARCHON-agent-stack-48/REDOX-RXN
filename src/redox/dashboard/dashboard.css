@@ -63,6 +63,13 @@ button:hover, .run-button:hover, .run-button[aria-current="true"] { border-color
 .integrity.bad { color: #ff8291 !important; }
 .wall-list { display: flex; flex-wrap: wrap; gap: 10px; }
 .wall-chip { border: 1px solid #1d7f9a; border-radius: 50%; color: var(--cyan); display: grid; font: 700 12px Consolas, monospace; height: 68px; overflow-wrap: anywhere; padding: 5px; place-items: center; text-align: center; width: 68px; }
+.queue-order { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.queue-chip { border: 1px solid #1d7f9a; border-radius: 4px; color: var(--cyan); font: 700 11px Consolas, monospace; padding: 5px 8px; }
+.queue-items { display: grid; gap: 6px; }
+.queue-item { border-left: 2px solid #203143; display: grid; gap: 2px; padding: 6px 10px; }
+.queue-item.active { border-left-color: var(--green); }
+.queue-item strong { font: 700 12px Consolas, monospace; overflow-wrap: anywhere; }
+.queue-item small { color: var(--muted); overflow-wrap: anywhere; }
 .event-list { display: grid; gap: 8px; max-height: 540px; overflow: auto; }
 .event { align-items: start; border-bottom: 1px solid #203143; display: grid; gap: 12px; grid-template-columns: 90px minmax(100px, 1fr) minmax(150px, 2fr); padding: 10px 0; }
 .event:last-child { border-bottom: 0; }

@@ -18,8 +18,11 @@ a reviewer can approve all or point to one row to change.
 ```bash
 .venv/bin/python -m pytest -q tests/test_queue_ledger.py \
   tests/test_lifecycle_acceptance.py tests/test_dashboard_mapping.py \
-  tests/test_isolation.py
+  tests/test_dashboard_queue.py tests/test_dashboard.py tests/test_isolation.py
 ```
+
+If the reviewer wants to inspect rows only, skip the command; the table and
+defaults are complete on their own.
 
 ## A. Implemented rules to confirm
 
@@ -38,6 +41,7 @@ a reviewer can approve all or point to one row to change.
 | A11 | Normal completion requires an empty active queue | `run_state_changed` | `test_completion_requires_empty_queue_and_terminal_states_are_final` |
 | A12 | Restart replays the queue exactly from persisted events | all `queue.*` events | `test_queue_restores_from_persisted_events` |
 | A13 | The dashboard payload maps every row to a persisted `event_id`/`log_ref`/`ts`; identical duplicate delivery is idempotent, while conflicting duplicates, tamper, and malformed snapshots are errors | `redox.dashboard.v1` projection | `test_dashboard_projection_maps_run_queue_and_timeline_to_events`, `test_dashboard_projection_is_order_independent_and_deduplicates`, `test_dashboard_projection_rejects_a_broken_chain`, `test_dashboard_projection_requires_run_configuration_and_valid_queue` |
+| A13b | The read-only dashboard API serves the projected active order and item history from recorded queue events, and withholds queue data on a broken chain or malformed snapshot | `/api/runs/{key}` queue payload | `test_dashboard_api_projects_recorded_queue_state`, `test_dashboard_queue_is_hidden_when_the_hash_chain_is_broken`, `test_dashboard_rejects_a_malformed_queue_snapshot` |
 | A14 | Unlisted payload fields do not leak into the dashboard timeline | projection allowlist | `test_dashboard_timeline_omits_unlisted_payload_fields` |
 | A15 | Full offline lifecycle (queue → breach → four defenders → append → retest → archive → complete) is replayable | full log | `test_full_offline_lifecycle_is_replayable_by_a_dashboard` |
 
@@ -53,20 +57,22 @@ change the recorded values.
 | D1 | Where does a retry go after a first no-breach? | Append at the FIFO tail, behind items already queued | Matches the Block 1 FIFO examples and prevents a failed item from starving the others |
 | D2 | When is a version archived? | Exactly after the second no-breach attempt; no third retry | Matches the fixed two-attempt rule and avoids unbounded retries |
 | D3 | What happens on a repeated addressed weakness? | Archive with `repeat_addressed_weakness`; do not append another reinforcement | Prevents an infinite reinforcement loop |
-| D4 | Does a preserved source stay in active scheduling? | No. It stays in history; only the new reinforced version is queued | Resolves the ambiguous “not removed from the active queue” wording in the Block 1 draft while keeping the FIFO example consistent |
+| D4 | Does a preserved source stay in active scheduling? | No. It stays in the queue ledger with disposition `preserved` and full lineage, but never re-enters the active `order`; only the new reinforced version is scheduled | Reconciles Block 1 line 40 (“not removed from the active queue” = not erased from the queue record) with line 69 (“not scheduled again as a retry”); the FIFO example and reinforcement history remain unchanged |
 
 D1–D4 are the only semantic decisions. D4 is especially worth an explicit
-“yes” because it clarifies the Block 1 wording.
+“yes” because it resolves the Block 1 wording in favor of line 69: preservation
+keeps the source in auditable history, not in active scheduling.
 
 ## C. Do we need to ask Ishaan anything?
 
-Only two coordination items; neither blocks semantic approval:
+Only one coordination item remains; it does not block semantic approval:
 
-1. **Push `8e37b33`** so the view model can be checked field-by-field against
-   the real dashboard components. This is needed after approval, not before.
-2. **Adapter boundary:** if existing components use different prop names, map
+1. **Adapter boundary:** if existing components use different prop names, map
    them in the dashboard layer and keep `redox.dashboard.v1` stable. The
    recommended default is yes; no backend rename is needed.
+
+`8e37b33` is now merged into `feat/queue-contract`; the dashboard server and the
+queue projection are wired together and covered by tests.
 
 There is no open question about FIFO order, attempt limits, breach handling,
 repeat weakness, or terminal reasons — those are D1–D4 with recommended
