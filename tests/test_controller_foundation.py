@@ -315,8 +315,12 @@ def test_completion_requires_empty_queue_and_terminal_states_are_final(tmp_path)
     controller.start(actor="operator")
     with pytest.raises(ControllerError, match="queue entries remain"):
         controller.complete(actor="controller", active_queue_count=1)
+    with pytest.raises(ControllerError, match="queue entries remain"):
+        controller.complete(actor="controller", active_queue_count=0)
+    controller.queue.cancel_pending(reason="controller_budget_stop")
     controller.complete(actor="controller", active_queue_count=0)
     assert controller.state is RunState.COMPLETED
+    assert controller.queue.active_count == 0
     with pytest.raises(InvalidTransition):
         controller.terminate(actor="operator", reason="late terminate")
     with pytest.raises(InvalidTransition):

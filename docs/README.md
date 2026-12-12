@@ -17,8 +17,9 @@ Team working documents for the 48-hour build. The product overview is in [`../RE
 | [Block 3 council decision record](./block3/COUNCIL_DECISIONS.md) | Agent vote totals, adopted implementation decisions, and remaining approvals |
 | [Ishaan's Block 4 adaptive lifecycle](./block4/README.md) | Verified-breach pause, four-assessment gate, and append-only reinforcement lifecycle |
 | [Ishaan's Block 5 dashboard](./block5/README.md) | Local read-only event projection and its security/queue limitations |
+| [Block 5 queue event contract](./block5/QUEUE_EVENT_CONTRACT.md) | **Implemented offline:** FIFO queue item/order/status events and dashboard projection; pending sign-off |
 | [Team Pack](./REDOX_RXN_TEAM_PACK.md) | All four core docs in one file for quick reading |
 | [Security Core](./SECURITY_CORE.md) | **Implemented:** wall engine, gateway, verifier, event log, seal, Trust Report, CLI, and integration contract |
 | [Demo Script](./DEMO_SCRIPT.md) | **Capture plan:** preflight, manual and fast paths, exact evidence refs, fallback commands, submission checklist |
 
-**Status:** the proof core, offline model/defender integration, event-gated Block 4 lifecycle foundation, and a local read-only dashboard are in `src/redox/`; the optional HTTPS adapter is isolated in `src/redox_adapters/`. No live provider calls have been made. Queue execution, owner sign-off of the reinforcement gate/schema, and dashboard integration with real queue-item events remain outstanding.
+**Status:** the proof core, offline model/defender integration, event-gated Block 4 lifecycle foundation, the Block 5 queue-event backend, and a local read-only dashboard are in `src/redox/`; the optional HTTPS adapter is isolated in `src/redox_adapters/`. No live provider calls have been made. Dashboard queue integration, owner sign-off of the queue/reinforcement contracts, and a genuine live five-role run remain outstanding.
