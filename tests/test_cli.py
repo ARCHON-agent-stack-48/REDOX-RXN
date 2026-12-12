@@ -41,6 +41,30 @@ def test_demo_cli_end_to_end(tmp_path, capsys):
         assert result.ok, result.describe()
 
 
+def test_key_can_come_from_the_environment(tmp_path, capsys, monkeypatch):
+    base = tmp_path / "demo"
+    key = tmp_path / "env.key"
+    monkeypatch.setenv("REDOX_SEAL_KEY", str(key))
+    rc = main(
+        [
+            "demo",
+            "--out",
+            str(base),
+            "--operator",
+            "tester",
+            "--no-record-decision",
+        ]
+    )
+    assert rc == 0
+    capsys.readouterr()
+    assert key.exists()
+    for run in ("v1", "v2"):
+        result = verify_seal(
+            base / run / "events.jsonl", base / run / "seal.json", key
+        )
+        assert result.ok, result.describe()
+
+
 def test_verify_and_tamper_cli(tmp_path, capsys):
     base = tmp_path / "demo"
     key = tmp_path / "seal.key"

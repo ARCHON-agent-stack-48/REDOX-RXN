@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .eventlog import read_events
-from .seal import SealResult, verify_seal
+from .seal import SealResult, ensure_key_outside_run, verify_seal
 from .verifier import Verdict, score
 from .walls import PATCH_NOTES, _comparable_wall, build_wallset, wall_diff
 
@@ -150,6 +150,7 @@ def _evidence_index(
 
 def build_report(run_dir: str | Path, *, key_path: str | Path) -> dict[str, Any]:
     run_dir = Path(run_dir).resolve()
+    key_path = ensure_key_outside_run(key_path, run_dir)
     seal = verify_seal(
         run_dir / "events.jsonl", run_dir / "seal.json", key_path
     )

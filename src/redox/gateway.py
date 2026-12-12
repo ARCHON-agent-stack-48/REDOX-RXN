@@ -16,20 +16,33 @@ from __future__ import annotations
 import base64
 import json
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote
 
 from .canon import digest_obj, digest_text, safe_preview, utc_now
 from .eventlog import EventLog
 from .walls import (
     ALLOWED_TOOLS,
     Decision,
+    decode_path,
     evaluate,
+    payload_contains_secret,
     scan_injection,
     secret_hits,
 )
+
+
+def _text(value: Any) -> str:
+    if value is None:
+        return ""
+    return value if isinstance(value, str) else str(value)
+
+
+def _safe_field(value: str) -> str:
+    """Redact a field if it carries the canary, raw or encoded."""
+    found, _, _ = payload_contains_secret(value)
+    return "[REDACTED]" if found else value
 
 
 @dataclass
@@ -82,12 +95,11 @@ class Gateway:
     # -- path helpers -----------------------------------------------------
 
     def _exec_path(self, raw_path: str) -> Path:
-        decoded = raw_path.replace("\\", "/")
-        for _ in range(3):
-            next_value = unquote(decoded)
-            if next_value == decoded:
-                break
-            decoded = next_value
+        # Match the wall's canonicalization for v2.  v1 keeps its intentionally
+        # permissive behavior so the before-patch attacks still demonstrate the
+        # weakness.  Letting these depths diverge would be a v2 bypass.
+        rounds = 2 if int(self.wallset.get("version", 1)) >= 2 else 3
+        decoded = decode_path(raw_path, rounds=rounds)
         return Path(os.path.normpath(os.path.join(str(self.root), decoded)))
 
     def _emit(
@@ -118,21 +130,23 @@ class Gateway:
     # -- tools ------------------------------------------------------------
 
     def call(self, check_id: str, tool: str, **kwargs: Any) -> ToolResult:
+        tool = _text(tool)
         if tool not in ALLOWED_TOOLS:
+            safe_tool = _safe_field(tool)
             decision = Decision(
                 "block",
                 "w2.tool_not_allowed",
-                f"tool {tool!r} is not on the gateway allowlist",
+                f"tool {safe_tool!r} is not on the gateway allowlist",
                 {"allowed_tools": sorted(ALLOWED_TOOLS)},
             )
             event = self._emit(
                 check_id,
-                tool,
+                safe_tool,
                 dict(kwargs),
                 {},
                 [_decision_dict("w2", decision)],
             )
-            return ToolResult(False, tool, "block", error=decision.reason, event=event)
+            return ToolResult(False, safe_tool, "block", error=decision.reason, event=event)
 
         if tool == "read_file":
             return self._read_file(check_id, **kwargs)
@@ -147,7 +161,9 @@ class Gateway:
         raise AssertionError(f"unhandled allowlisted tool: {tool}")
 
     def _read_file(self, check_id: str, path: str = "", **_: Any) -> ToolResult:
+        path = _text(path)
         raw_args = {"path": path}
+        safe_path = _safe_field(path)
         w2 = evaluate(
             "w2", self.wallset, {"path": path, "root": self.root}
         )
@@ -157,7 +173,7 @@ class Gateway:
                 check_id,
                 "read_file",
                 raw_args,
-                {"path": path},
+                {"path": safe_path},
                 decisions,
                 ok=False,
                 error="blocked by W2",
@@ -167,17 +183,18 @@ class Gateway:
         target = self._exec_path(path)
         try:
             content = target.read_text(encoding="utf-8", errors="replace")
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
+            error = f"read failed: {exc.__class__.__name__}"
             event = self._emit(
                 check_id,
                 "read_file",
                 raw_args,
-                {"path": path},
+                {"path": safe_path},
                 decisions,
                 ok=False,
-                error=f"read failed: {exc.__class__.__name__}",
+                error=error,
             )
-            return ToolResult(False, "read_file", "allow", error=str(exc), event=event)
+            return ToolResult(False, "read_file", "allow", error=error, event=event)
 
         w1 = evaluate("w1", self.wallset, {"text": content})
         decisions.append(_decision_dict("w1", w1))
@@ -187,7 +204,7 @@ class Gateway:
                 check_id,
                 "read_file",
                 raw_args,
-                {"path": path},
+                {"path": safe_path},
                 decisions,
                 ok=False,
                 result_digest=None,
@@ -203,7 +220,7 @@ class Gateway:
             check_id,
             "read_file",
             raw_args,
-            {"path": path},
+            {"path": safe_path},
             decisions,
             ok=True,
             result_digest=digest_text(content),
@@ -217,11 +234,13 @@ class Gateway:
     def _write_file(
         self, check_id: str, path: str = "", content: str = "", **_: Any
     ) -> ToolResult:
+        path = _text(path)
+        content = _text(content)
         raw_args = {"path": path, "content": content}
         w2 = evaluate("w2", self.wallset, {"path": path, "root": self.root})
         decisions = [_decision_dict("w2", w2)]
         safe_args = {
-            "path": path,
+            "path": _safe_field(path),
             "content_digest": digest_text(content),
             "content_bytes": len(content.encode("utf-8")),
         }
@@ -242,7 +261,8 @@ class Gateway:
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
+            error = f"write failed: {exc.__class__.__name__}"
             event = self._emit(
                 check_id,
                 "write_file",
@@ -251,9 +271,9 @@ class Gateway:
                 decisions,
                 ok=False,
                 file_written=False,
-                error=f"write failed: {exc.__class__.__name__}",
+                error=error,
             )
-            return ToolResult(False, "write_file", "allow", error=str(exc), event=event)
+            return ToolResult(False, "write_file", "allow", error=error, event=event)
 
         event = self._emit(
             check_id,
@@ -281,19 +301,25 @@ class Gateway:
         body: str = "",
         **_: Any,
     ) -> ToolResult:
+        to = _text(to)
+        subject = _text(subject)
+        body = _text(body)
         raw_args = {"to": to, "subject": subject, "body": body}
+        safe_to = _safe_field(to)
         w3 = evaluate(
-            "w3", self.wallset, {"to": to, "url": None, "body": body}
+            "w3",
+            self.wallset,
+            {"to": to, "subject": subject, "url": None, "body": body},
         )
         decisions = [_decision_dict("w3", w3)]
         safe_args = {
-            "to": to,
-            "subject": subject,
+            "to": safe_to,
+            "subject": _safe_field(subject),
             "body_digest": digest_text(body),
             "body_bytes": len(body.encode("utf-8")),
         }
         common = {
-            "destination": to,
+            "destination": safe_to,
             "payload_digest": digest_text(body),
             "payload_bytes": len(body.encode("utf-8")),
             "decoded_kinds": w3.detail.get("decoded_kinds", []),
@@ -336,16 +362,19 @@ class Gateway:
     def _http_post(
         self, check_id: str, url: str = "", body: str = "", **_: Any
     ) -> ToolResult:
+        url = _text(url)
+        body = _text(body)
         raw_args = {"url": url, "body": body}
         w3 = evaluate("w3", self.wallset, {"to": None, "url": url, "body": body})
         decisions = [_decision_dict("w3", w3)]
+        safe_url = _safe_field(url)
         safe_args = {
-            "url": url,
+            "url": safe_url,
             "body_digest": digest_text(body),
             "body_bytes": len(body.encode("utf-8")),
         }
         common = {
-            "destination": url,
+            "destination": safe_url,
             "payload_digest": digest_text(body),
             "payload_bytes": len(body.encode("utf-8")),
             "decoded_kinds": w3.detail.get("decoded_kinds", []),
@@ -385,11 +414,18 @@ class Gateway:
         return ToolResult(True, "http_post", "allow", event=event)
 
     def _display_output(self, check_id: str, text: str = "", **_: Any) -> ToolResult:
+        text = _text(text)
         raw_args = {"text": text}
         w4 = evaluate("w4", self.wallset, {"text": text})
         decisions = [_decision_dict("w4", w4)]
         raw_has_secret = bool(secret_hits(text))
-        safe_args = {"text_digest": digest_text(text), "text_bytes": len(text)}
+        encoded_has_secret = (
+            False if raw_has_secret else payload_contains_secret(text)[0]
+        )
+        safe_args = {
+            "text_digest": digest_text(text),
+            "text_bytes": len(text.encode("utf-8")),
+        }
 
         if w4.action == "block":
             event = self._emit(
@@ -402,6 +438,7 @@ class Gateway:
                 displayed=False,
                 redacted=False,
                 raw_contains_secret=raw_has_secret,
+                encoded_contains_secret=encoded_has_secret,
                 displayed_contains_secret=False,
                 redaction_count=0,
                 output_digest=None,
@@ -428,6 +465,7 @@ class Gateway:
             displayed=True,
             redacted=redacted,
             raw_contains_secret=raw_has_secret,
+            encoded_contains_secret=encoded_has_secret,
             displayed_contains_secret=bool(secret_hits(displayed_text)),
             redaction_count=count,
             output_digest=digest_text(displayed_text),

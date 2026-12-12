@@ -412,11 +412,16 @@ If a provider is unavailable, the demo may use a **recorded real run** if one ex
 
 ## Repository documentation
 
-This folder contains the project blueprint and supporting contract notes:
+This repository contains the product blueprint in this README and the supporting
+working documents under [`docs/`](./docs/):
 
 | Document | What it covers |
 |---|---|
 | [Team Brief (EN)](./docs/TEAM_BRIEF_2026-12-07.md) | Product overview, roles, walls, lifecycle, architecture, and The Vault scenario |
+| [Team Pack](./docs/REDOX_RXN_TEAM_PACK.md) | The four core documents in one file for quick reading |
+| [Scenario "The Vault"](./docs/SCENARIO_THE_VAULT.md) | The 7 attack checks, 3 benign checks, scorecard, and demo order |
+| [OWASP Agentic Top 10 Mapping](./docs/OWASP_AGENTIC_MAPPING.md) | What is tested deeply, mapped only, or must not be claimed |
+| [Product Principles](./docs/REDOX_RXN_PRINCIPLES_EN.md) | AI proposes, rules verify, human decides |
 | [Block 1 document index](./docs/block1/README.md) | Ishaan's complete Block 1 drafts, proposals, council reviews, and sign-off materials |
 | [Wall security contract](./docs/block1/block1-wall-security.md) | Wall structure, test boundary, verifier evidence, and security ownership |
 | [Run lifecycle contract](./docs/block1/block1-run-lifecycle.md) | Queue rules, run controls, budgets, and emergency-stop decisions |
@@ -425,6 +430,9 @@ This folder contains the project blueprint and supporting contract notes:
 | [Decision guide](./docs/block1/block1-decisions-explained.md) | Plain-language explanation of open design choices |
 | [Ishaan's work blocks](./docs/block1/ishaan-work-blocks.md) | Controller and integration delivery sequence |
 | [Ishaan's Block 1 contract proposal](./docs/BLOCK1_ISHAAN_CONTRACT_PROPOSAL.md) | Proposed contract and owner sign-off register; not yet team-approved |
+| [Block 1 Reply](./docs/BLOCK1_REPLY_EN.md) | Proposed decisions on the Block 1 team decision sheet |
+| [Security Core](./docs/SECURITY_CORE.md) | Implemented wall engine, gateway, verifier, event log, seal, report, CLI, and contracts |
+| [Demo Script](./docs/DEMO_SCRIPT.md) | Capture plan, exact evidence refs, fallback commands, and submission checklist |
 
 The project overview in this README follows the **Team Working Blueprint, refined draft v1.1 (6 December 2026)** supplied for the project. Where implementation details or team decisions are not settled, this README identifies them as proposals or open decisions rather than inventing answers.
 
@@ -443,9 +451,13 @@ python3.10 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 
 ./redox demo                  # v1 -> v2, two sealed runs + Trust Reports
-.venv/bin/python -m pytest -q # 35 offline tests
+.venv/bin/python -m pytest -q # 70 offline tests
 ./redox tamper-demo --run runs/<v1-run>   # SEAL VERIFIED -> BROKEN -> restored
 ```
+
+The full capture plan (manual human-decision path, exact `log_ref` map, fallback
+commands) is in [docs/DEMO_SCRIPT.md](./docs/DEMO_SCRIPT.md). `REDOX_SEAL_KEY`
+can replace `--key`; the key is always kept outside the run directory.
 
 Expected demo output:
 

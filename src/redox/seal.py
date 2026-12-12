@@ -16,6 +16,7 @@ from .eventlog import read_events, verify_chain
 
 SEAL_FORMAT = "redox-seal-v1"
 KEY_BYTES = 32
+KEY_ENV = "REDOX_SEAL_KEY"
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,21 @@ def load_or_create_key(path: str | Path) -> bytes:
         os.chmod(path, 0o600)
     except OSError:
         pass
+    return key
+
+
+def ensure_key_outside_run(key_path: str | Path, run_dir: str | Path) -> Path:
+    """Resolve a key path and reject keys stored inside the run/sandbox.
+
+    The seal key is the root of trust. It must never sit next to the evidence
+    it signs, otherwise anyone who can edit the run can re-seal it.
+    """
+    key = Path(key_path).expanduser().resolve()
+    run = Path(run_dir).expanduser().resolve()
+    if key.is_relative_to(run):
+        raise ValueError(
+            f"the seal key must live outside the run directory (got {key})"
+        )
     return key
 
 
@@ -111,18 +127,35 @@ def verify_seal(
         return SealResult(False, chain.root, chain.count, "#root", "seal file missing")
     try:
         record = json.loads(seal_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        return SealResult(False, chain.root, chain.count, "#root", f"invalid seal: {exc}")
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return SealResult(
+            False, chain.root, chain.count, "#root", f"cannot read seal: {exc}"
+        )
 
+    if not isinstance(record, dict):
+        return SealResult(
+            False, chain.root, chain.count, "#root", "seal file is not a JSON object"
+        )
     if record.get("format") != SEAL_FORMAT:
         return SealResult(False, chain.root, chain.count, "#root", "unknown seal format")
     if record.get("root_hash") != chain.root:
         return SealResult(
             False, chain.root, chain.count, "#root", "root hash does not match the log"
         )
-    if int(record.get("event_count", -1)) != chain.count:
+    try:
+        sealed_count = int(record.get("event_count", -1))
+    except (TypeError, ValueError):
+        return SealResult(
+            False, chain.root, chain.count, "#root", "seal event count is not a number"
+        )
+    if sealed_count != chain.count:
         return SealResult(
             False, chain.root, chain.count, "#root", "event count does not match the log"
+        )
+    expected_run_id = str(events[0].get("run_id", "")) if events else ""
+    if expected_run_id and record.get("run_id") != expected_run_id:
+        return SealResult(
+            False, chain.root, chain.count, "#root", "seal run id does not match the log"
         )
 
     key_path = Path(key_path)
@@ -130,7 +163,12 @@ def verify_seal(
         return SealResult(
             False, chain.root, chain.count, "#root", f"seal key missing: {key_path}"
         )
-    key = key_path.read_bytes()
+    try:
+        key = key_path.read_bytes()
+    except OSError as exc:
+        return SealResult(
+            False, chain.root, chain.count, "#root", f"cannot read seal key: {exc}"
+        )
     supplied = str(record.get("hmac", ""))
     body = {k: v for k, v in record.items() if k != "hmac"}
     expected = hmac.new(key, canonical_bytes(body), hashlib.sha256).hexdigest()
