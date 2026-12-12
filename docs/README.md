@@ -13,9 +13,10 @@ Team working documents for the 48-hour build. The product overview is in [`../RE
 | [Ishaan's Block 1 Contract Proposal](./BLOCK1_ISHAAN_CONTRACT_PROPOSAL.md) | Proposed wall, defender, queue, state/event, budget, and integration decisions; pending owner sign-off |
 | [Ishaan's Block 1 document index](./block1/README.md) | All 16 local Block 1 documents, including council reviews and sign-off materials |
 | [Ishaan's Block 2 controller foundation](./block2/README.md) | Controller config, state, budget and human-control implementation status |
+| [Ishaan's Block 3 model/defender integration](./block3/README.md) | Provider adapter boundary, gateway-routed model actions, and independent defender calls |
+| [Block 3 council decision record](./block3/COUNCIL_DECISIONS.md) | Agent vote totals, adopted implementation decisions, and remaining approvals |
 | [Team Pack](./REDOX_RXN_TEAM_PACK.md) | All four core docs in one file for quick reading |
 | [Security Core](./SECURITY_CORE.md) | **Implemented:** wall engine, gateway, verifier, event log, seal, Trust Report, CLI, and integration contract |
 | [Demo Script](./DEMO_SCRIPT.md) | **Capture plan:** preflight, manual and fast paths, exact evidence refs, fallback commands, submission checklist |
 
-**Status:** kickoff has started. The proof core is in `src/redox/`; the dashboard and
-live model adapter are still in progress. After H+24, scope is frozen.
+**Status:** the proof core and offline model/defender integration foundation are in `src/redox/`; the optional HTTPS adapter is isolated in `src/redox_adapters/`. No live provider calls have been made. The dashboard remains in progress.

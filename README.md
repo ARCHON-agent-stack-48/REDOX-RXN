@@ -424,6 +424,7 @@ working documents under [`docs/`](./docs/):
 | [Product Principles](./docs/REDOX_RXN_PRINCIPLES_EN.md) | AI proposes, rules verify, human decides |
 | [Block 1 document index](./docs/block1/README.md) | Ishaan's complete Block 1 drafts, proposals, council reviews, and sign-off materials |
 | [Block 2 controller foundation](./docs/block2/README.md) | Configuration validation, state machine, budget accounting, and human-control records |
+| [Block 3 model/defender integration](./docs/block3/README.md) | Provider adapter boundary, gateway-routed model actions, and isolated defender calls |
 | [Wall security contract](./docs/block1/block1-wall-security.md) | Wall structure, test boundary, verifier evidence, and security ownership |
 | [Run lifecycle contract](./docs/block1/block1-run-lifecycle.md) | Queue rules, run controls, budgets, and emergency-stop decisions |
 | [Roles and events contract](./docs/block1/block1-roles-events.md) | Model roles, defender coordination, state vocabulary, and event integration |

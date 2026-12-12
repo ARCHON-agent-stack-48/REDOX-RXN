@@ -6,7 +6,9 @@ hash-chained event log, evidence seal, Trust Report, and the full "The Vault"
 scenario (7 attacks + 3 benign checks).
 
 This is the **proof-first layer** the rest of the product plugs into. It is not
-the dashboard and it is not the four-defender coordinator yet.
+the dashboard. The model/defender integration foundation is described in
+[`block3/README.md`](./block3/README.md); it does not make live provider calls
+unless an explicitly configured optional adapter is invoked.
 
 ---
 
@@ -296,10 +298,11 @@ append_decision(
 )
 ```
 
-The run controller (Ishaan) can call `run_vault` per wall set and stream
-`events.jsonl` to the dashboard (SSE/WebSocket). The four defenders can append
-their assessments as events after a `run_end`; the verifier and seal do not
-trust those assessments, and a human still decides.
+The run controller can call `run_vault` per wall set and stream an approved
+projection of `events.jsonl` to the dashboard (SSE/WebSocket). Defender
+assessments are recorded separately; the main log contains only their digest
+and reference. The verifier and seal do not trust those assessments, and a
+human still decides.
 
 ---
 
@@ -333,16 +336,21 @@ trust those assessments, and a human still decides.
   seal key stored inside the run directory.
 - The CLI accepts `REDOX_SEAL_KEY` as the key path when `--key` is omitted.
 - Report rendering is deterministic (same log -> same bytes).
-- No network calls, no real email, no real credentials, no real secrets.
+- The deterministic proof core, CLI, and tests make no network calls. The
+  optional `redox_adapters` package can call only its explicitly configured
+  HTTPS provider; no live call is made by the test suite.
+- No real email, credentials, or secrets are used in the deterministic proof
+  scenario.
 
 ---
 
 ## 10. Current limits / next
 
-| Not built yet | Owner / next step |
+| Remaining / not built yet | Owner / next step |
 |---|---|
-| Live model subject (real provider call) | Ishaan: adapter emits the same `gateway.call(...)` actions |
-| Four defender coordinator + private workspace | Ishaan: append `defender_assessment` events; keep the verifier independent |
+| Live five-role run | Ishaan/team: approve provider/model selections and credentials, then execute a controlled run |
+| Defender specializations, confidence vocabulary, and decision rule | Team: approve before assigning meaning or triggering reinforcement |
+| Private-log access control and dashboard filtering | Deployment/dashboard owners: protect the separate defender log and exclude private assessments from public projections |
 | Dashboard + public URL | Mariam: consume `report.json` + `events.jsonl` via API; never serve the run dir |
 | Demo recording | Awais: use the CLI order below; capture B1 over-block, then A1–A7, then v2 |
 | More scenarios / OWASP breadth | Do not add before the core demo is frozen |

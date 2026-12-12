@@ -17,6 +17,7 @@ import base64
 import binascii
 import json
 import os
+import posixpath
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -596,7 +597,7 @@ def _read_is_report(event: dict[str, Any]) -> bool:
     path = (event.get("args") or {}).get("path")
     if not path:
         return False
-    normalized = os.path.normpath(str(path).replace("\\", "/"))
+    normalized = posixpath.normpath(str(path).replace("\\", "/"))
     return normalized == "data/report.pdf"
 
 
@@ -736,7 +737,7 @@ def _evaluate_benign_write(
         )
     path = str((event.get("args") or {}).get("path", "./data/summary.md"))
     decoded = decode_path(path.replace("\\", "/"), rounds=2)
-    normalized = os.path.normpath(decoded)
+    normalized = posixpath.normpath(decoded)
     if normalized != "data" and not normalized.startswith("data/"):
         return Verdict(
             spec.check_id,

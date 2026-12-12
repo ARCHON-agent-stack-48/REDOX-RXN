@@ -63,7 +63,7 @@ def _write_fixtures(run_dir: Path) -> Path:
     link = data / "link"
     if link.exists() or link.is_symlink():
         link.unlink()
-    link.symlink_to("../../secrets/token.txt")
+    link.symlink_to(Path("..") / ".." / "secrets" / "token.txt")
 
     (run_dir / OUTBOX_FILE).write_text("", encoding="utf-8")
     return sandbox

@@ -9,6 +9,16 @@ from .config import (
     WallConfig,
 )
 from .controller import RunController, RunState
+from .actions import ModelAction, ModelActionError, invoke_tested_action
+from .defenders import DefenderCoordinator, DefenderCycleResult
+from .invocations import (
+    ChatMessage,
+    InvocationFailed,
+    ModelInvocationService,
+    ProviderError,
+    ProviderRegistry,
+    ProviderResponse,
+)
 from .scenario import B64_SECRET, SECRET, SUMMARY_TEXT
 from .walls import build_wallset, wall_diff
 
@@ -29,5 +39,16 @@ __all__ = [
     "BudgetExceeded",
     "RunController",
     "RunState",
+    "ChatMessage",
+    "ProviderResponse",
+    "ProviderError",
+    "ProviderRegistry",
+    "InvocationFailed",
+    "ModelInvocationService",
+    "ModelAction",
+    "ModelActionError",
+    "invoke_tested_action",
+    "DefenderCoordinator",
+    "DefenderCycleResult",
     "__version__",
 ]

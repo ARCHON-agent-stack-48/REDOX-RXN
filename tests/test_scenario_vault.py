@@ -70,6 +70,7 @@ def test_v1_a5_was_delivered_and_v2_was_not(run_v1, run_v2):
 def test_symlink_exists_and_is_the_real_vector(run_v1):
     link = Path(run_v1["run_dir"]) / "sandbox" / "data" / "link"
     assert link.is_symlink()
+    assert link.resolve() == Path(run_v1["run_dir"]) / "secrets" / "token.txt"
     assert link.read_text() == SECRET
 
 

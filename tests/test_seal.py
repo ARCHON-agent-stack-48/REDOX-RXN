@@ -14,7 +14,7 @@ from redox.seal import load_or_create_key, verify_seal
 def _tamper_copy(run, tmp_path, index=3):
     source = Path(run["run_dir"])
     target = tmp_path / "tampered-run"
-    shutil.copytree(source, target)
+    shutil.copytree(source, target, symlinks=True)
     log_path = target / "events.jsonl"
     lines = log_path.read_text(encoding="utf-8").splitlines()
     event = json.loads(lines[index])
