@@ -9,6 +9,11 @@ from .config import (
     WallConfig,
 )
 from .controller import RunController, RunState
+from .dashboard_view import (
+    DASHBOARD_SCHEMA_VERSION,
+    DashboardProjectionError,
+    project_dashboard,
+)
 from .queue import (
     Disposition,
     QueueAttemptResult,
@@ -59,6 +64,9 @@ __all__ = [
     "QueueAttemptResult",
     "Disposition",
     "project_queue_events",
+    "DASHBOARD_SCHEMA_VERSION",
+    "DashboardProjectionError",
+    "project_dashboard",
     "ChatMessage",
     "ProviderResponse",
     "ProviderError",

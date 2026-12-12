@@ -11,6 +11,7 @@ import json
 
 from redox.config import RoleConfig, RunConfiguration, RunLimits, WallConfig
 from redox.controller import RunController, RunState
+from redox.dashboard_view import project_dashboard
 from redox.defenders import DefenderCoordinator
 from redox.eventlog import EventLog, read_events, verify_chain
 from redox.invocations import (
@@ -269,6 +270,13 @@ def test_full_offline_lifecycle_is_replayable_by_a_dashboard(tmp_path):
     projection = project_queue_events(events)
     assert projection == controller.queue_snapshot()
     assert projection["order"] == []
+
+    dashboard = project_dashboard(events)
+    assert dashboard["queue"] == projection
+    assert dashboard["run"]["state"] == "completed"
+    assert dashboard["run"]["terminal_reason"] == "queue_empty"
+    assert len(dashboard["timeline"]) == len(events)
+    assert dashboard["chain"]["ok"] is True
 
     # --- Persisted evidence is coherent and tamper-evident. --------------
     assert verify_chain(events).ok

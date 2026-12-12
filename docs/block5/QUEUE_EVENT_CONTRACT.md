@@ -167,6 +167,10 @@ projection. It consumes the event list, validates every snapshot with the same
 }
 ```
 
+The full dashboard payload (run header, queue, allowlisted timeline, chain
+root) is produced by `redox.dashboard_view.project_dashboard`; its proposed field
+contract is [`DASHBOARD_VIEW_MODEL.md`](./DASHBOARD_VIEW_MODEL.md).
+
 Dashboard rules:
 
 - Render `items` in `creation_seq` order and highlight the active `order`.

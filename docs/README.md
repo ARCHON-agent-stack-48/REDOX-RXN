@@ -18,6 +18,8 @@ Team working documents for the 48-hour build. The product overview is in [`../RE
 | [Ishaan's Block 4 adaptive lifecycle](./block4/README.md) | Verified-breach pause, four-assessment gate, and append-only reinforcement lifecycle |
 | [Ishaan's Block 5 dashboard](./block5/README.md) | Local read-only event projection and its security/queue limitations |
 | [Block 5 queue event contract](./block5/QUEUE_EVENT_CONTRACT.md) | **Implemented offline:** FIFO queue item/order/status events and dashboard projection; pending sign-off |
+| [Block 5 review checklist](./block5/REVIEW_CHECKLIST.md) | **Start here:** one-page approve-or-change checklist and sign-off block |
+| [Block 5 dashboard view model](./block5/DASHBOARD_VIEW_MODEL.md) | **Proposed:** `redox.dashboard.v1` payload, field mapping, ordering/redaction rules; pending Ishaan approval |
 | [Team Pack](./REDOX_RXN_TEAM_PACK.md) | All four core docs in one file for quick reading |
 | [Security Core](./SECURITY_CORE.md) | **Implemented:** wall engine, gateway, verifier, event log, seal, Trust Report, CLI, and integration contract |
 | [Demo Script](./DEMO_SCRIPT.md) | **Capture plan:** preflight, manual and fast paths, exact evidence refs, fallback commands, submission checklist |
