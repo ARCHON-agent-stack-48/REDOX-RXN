@@ -110,7 +110,7 @@ Fields: `queue_item_id`, `wall_id`, `wall_version`, `attempt_number`, `verdict`
 
 The accompanying `queue.item.updated` applies the normal breach/no-breach rule.
 The controller first verifies that `verdict_ref` is a verifier-authored event
-matching the item's wall/version and original attempt ID.
+matching the item's wall/version and, when present, the original attempt ID.
 
 ### `queue.reinforcement.linked`
 
