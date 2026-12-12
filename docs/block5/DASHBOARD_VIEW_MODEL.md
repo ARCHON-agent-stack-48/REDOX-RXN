@@ -140,6 +140,7 @@ accident.
 | `queue.item.updated` | status chip / terminal column | `summary.item`, `previous_disposition`, `reason`, `verdict_ref` |
 | `queue.order.updated` | reorder animation only | `order_before`, `order_after`, `reason` |
 | `queue.attempt.recorded` | attempt row and verdict link | `attempt_number`, `attempt_id`, `verdict`, `verdict_ref`, `weakness_id` |
+| `queue.review.resolved` | resolution row for a needs-review item | `queue_item_id`, `attempt_number`, `verdict`, `verdict_ref`, `weakness_id` |
 | `queue.reinforcement.linked` | lineage edge from preserved source to reinforced version | `queue_item_id`, `reinforced_item_id`, `source_version`, `wall_version`, `appended_ref` |
 | `model.invocation.started/completed` | role activity and status | `role_id`, `invocation_id`, `call_id`, `status`, `error_code` |
 | `defender.assessment.recorded` | defender panel, summary only | `role_id`, `assessment_id`, `assessment_digest`, `private_log_ref` |

@@ -67,10 +67,10 @@ guessed queue.
 
 ## Current backend gaps
 
-Owner sign-off of the queue/lifecycle contract, human `needs-review` disposition
-and resume mapping, `controller_budget_stop` wiring, and a genuine five-role
-live run remain outstanding. The dashboard does not render elapsed time,
-defender activity, progress, or controls that the backend has not recorded.
+Owner sign-off of the queue/lifecycle contract, `controller_budget_stop` wiring,
+and a genuine five-role live run remain outstanding. The dashboard does not
+render elapsed time, defender activity, progress, or controls that the backend
+has not recorded.
 
 The four-role provider flow and public deployment are separate prerequisites.
 

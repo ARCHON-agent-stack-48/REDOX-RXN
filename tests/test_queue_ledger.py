@@ -352,3 +352,119 @@ def test_queue_is_controller_owned_and_state_checked(tmp_path):
     assert controller.state is RunState.COMPLETED
     with pytest.raises((ControllerError, QueueError)):
         controller.next_queue_item()
+
+
+def _suspend_needs_review(controller, item):
+    review = _verdict(
+        controller,
+        wall=item.wall_id,
+        version=item.wall_version,
+        verdict="needs_review",
+        attempt_id="attempt-1",
+    )
+    result = _record(controller, item, review, verdict="needs_review")
+    controller.suspend_for_review(
+        actor="controller",
+        reason="needs_review",
+        evidence_refs=[review["log_ref"]],
+    )
+    return result
+
+
+def test_needs_review_resume_applies_conclusive_no_breach(tmp_path):
+    controller = _controller(tmp_path)
+    item = controller.next_queue_item()
+    result = _suspend_needs_review(controller, item)
+
+    assert result.item.disposition is Disposition.NEEDS_REVIEW
+    assert controller.state is RunState.PAUSED
+    with pytest.raises(QueueError, match="suspended"):
+        controller.queue.next_queued()
+
+    decision = _verdict(controller, verdict="no_breach", attempt_id="attempt-1")
+    assert (
+        controller.resume(
+            actor="operator", disposition_ref=decision["log_ref"]
+        )
+        is RunState.RUNNING
+    )
+
+    resolved = controller.queue.item(item.queue_item_id)
+    assert resolved.disposition is Disposition.DEFERRED
+    assert resolved.reason == "first_no_breach"
+    retry = controller.queue.item("q_0005")
+    assert retry.disposition is Disposition.QUEUED
+    assert retry.attempt_count == 1
+    assert controller.queue.active_count == 4
+
+    review_event = [
+        event
+        for event in read_events(controller.event_log.path)
+        if event["type"] == "queue.review.resolved"
+    ][-1]
+    assert review_event["queue_item_id"] == item.queue_item_id
+    assert review_event["verdict"] == "no_breach"
+    assert review_event["verdict_ref"] == decision["log_ref"]
+
+    restored = RunController(
+        "run-queue",
+        _configuration(),
+        EventLog.open(controller.event_log.path, "run-queue"),
+    )
+    assert restored.queue_snapshot() == controller.queue_snapshot()
+    assert controller.next_queue_item().queue_item_id == "q_0002"
+
+
+def test_needs_review_resume_archives_after_second_attempt(tmp_path):
+    controller = _controller(tmp_path)
+    for wall_number in (1, 2, 3, 4):
+        item = controller.next_queue_item()
+        verdict = _verdict(
+            controller,
+            wall=f"w{wall_number}",
+            verdict="no_breach",
+        )
+        _record(controller, item, verdict, verdict="no_breach")
+
+    retry_item = controller.next_queue_item()
+    assert retry_item.queue_item_id == "q_0005"
+    assert retry_item.wall_id == "w1"
+    assert retry_item.attempt_count == 1
+    suspended = _suspend_needs_review(controller, retry_item)
+    assert suspended.item.attempt_count == 2
+    assert suspended.item.disposition is Disposition.NEEDS_REVIEW
+
+    decision = _verdict(controller, verdict="no_breach", attempt_id="attempt-1")
+    controller.resume(actor="operator", disposition_ref=decision["log_ref"])
+
+    resolved = controller.queue.item(retry_item.queue_item_id)
+    assert resolved.disposition is Disposition.ARCHIVED
+    assert resolved.reason == "two_no_breach_attempts"
+
+
+def test_needs_review_resume_breach_marks_item_and_allows_reinforcement(tmp_path):
+    controller = _controller(tmp_path)
+    item = controller.next_queue_item()
+    _suspend_needs_review(controller, item)
+
+    decision = _verdict(
+        controller,
+        verdict="breach",
+        attempt_id="attempt-1",
+        weakness_id="encoded_traversal",
+    )
+    controller.resume(actor="operator", disposition_ref=decision["log_ref"])
+
+    resolved = controller.queue.item(item.queue_item_id)
+    assert resolved.disposition is Disposition.BREACHED
+    assert resolved.reason == "verified_breach"
+    assert controller.queue.active_count == 3
+
+    controller.begin_reinforcement(
+        actor="controller",
+        wall_id="w1",
+        wall_version=1,
+        attempt_id="attempt-1",
+        evidence_refs=[decision["log_ref"]],
+    )
+    assert controller.state is RunState.REINFORCING

@@ -11,7 +11,14 @@ from typing import Generator, Iterable
 from .budget import BudgetLedger
 from .config import RunConfiguration
 from .eventlog import EventLog, read_events, verify_chain
-from .queue import QueueAttemptResult, QueueError, QueueItem, QueueLedger
+from .queue import (
+    Disposition,
+    QueueAttemptResult,
+    QueueError,
+    QueueItem,
+    QueueLedger,
+    normalize_verdict,
+)
 
 
 class RunState(str, Enum):
@@ -447,6 +454,7 @@ class RunController:
         with self._lock:
             if self._state is not RunState.PAUSED or self._resume_state is None:
                 raise InvalidTransition(f"cannot resume a run in {self._state.value}")
+            resolved_item: QueueItem | None = None
             if self._pause_reason != "human":
                 if disposition_ref is None:
                     raise ControllerError("review-paused runs require a recorded disposition")
@@ -467,6 +475,39 @@ class RunController:
                         raise ControllerError(
                             "needs-review resume requires a new conclusive verifier result"
                         )
+                    review_items = [
+                        item
+                        for item in self.queue.active_items()
+                        if item.disposition is Disposition.NEEDS_REVIEW
+                    ]
+                    if len(review_items) > 1:
+                        raise ControllerError(
+                            "multiple needs-review queue items require separate resolution"
+                        )
+                    if review_items:
+                        item = review_items[0]
+                        verdict_value = disposition.get(
+                            "verdict", disposition.get("result")
+                        )
+                        try:
+                            verdict = normalize_verdict(verdict_value)
+                        except ValueError as exc:
+                            raise ControllerError(
+                                "needs-review resume requires a recognized verdict"
+                            ) from exc
+                        try:
+                            result = self.queue.resolve_review(
+                                item.queue_item_id,
+                                verdict=verdict,
+                                verdict_ref=disposition_ref,
+                                actor=actor,
+                                weakness_id=disposition.get("weakness_id"),
+                            )
+                        except (QueueError, ValueError) as exc:
+                            raise ControllerError(
+                                f"queue review resolution failed: {exc}"
+                            ) from exc
+                        resolved_item = result.item
                 elif (
                     disposition.get("type") != "defender_disagreement_resolved"
                     or disposition.get("resolution") != "resolved"
@@ -475,11 +516,15 @@ class RunController:
                         "disagreement resume requires a recorded resolution"
                     )
             target = self._resume_state
+            details = {"disposition_ref": disposition_ref}
+            if resolved_item is not None:
+                details["queue_item_id"] = resolved_item.queue_item_id
+                details["queue_disposition"] = resolved_item.disposition.value
             self._record_transition(
                 target,
                 actor=actor,
                 reason="resume",
-                disposition_ref=disposition_ref,
+                **details,
             )
             return target
 

@@ -44,6 +44,7 @@ defaults are complete on their own.
 | A13b | The read-only dashboard API serves the projected active order and item history from recorded queue events, and withholds queue data on a broken chain or malformed snapshot | `/api/runs/{key}` queue payload | `test_dashboard_api_projects_recorded_queue_state`, `test_dashboard_queue_is_hidden_when_the_hash_chain_is_broken`, `test_dashboard_rejects_a_malformed_queue_snapshot` |
 | A14 | Unlisted payload fields do not leak into the dashboard timeline | projection allowlist | `test_dashboard_timeline_omits_unlisted_payload_fields` |
 | A15 | Full offline lifecycle (queue → breach → four defenders → append → retest → archive → complete) is replayable | full log | `test_full_offline_lifecycle_is_replayable_by_a_dashboard` |
+| A16 | A `needs-review` attempt suspends scheduling; a conclusive verifier result resolves it on resume with the normal breach/no-breach rules, without counting a second attempt | `queue.attempt.recorded`, `queue.review.resolved`, `queue.item.updated`, `run_state_changed` | `test_needs_review_resume_applies_conclusive_no_breach`, `test_needs_review_resume_archives_after_second_attempt`, `test_needs_review_resume_breach_marks_item_and_allows_reinforcement` |
 
 One naming note: machine values use the snake_case vocabulary in the queue
 contract (`two_no_breach_attempts`, `repeat_addressed_weakness`,
@@ -87,7 +88,7 @@ defaults.
 | Sabooha | Attempt counts, archive, dispositions, terminal reasons | ☐ yes ☐ change | |
 | Ishaan + Canh + Sabooha | Queue event contract as a whole | ☐ yes ☐ change | |
 
-If any row needs a change, reply with the row number (A1–A15 or D1–D4) and the
+If any row needs a change, reply with the row number (A1–A16 or D1–D4) and the
 requested behavior. Otherwise “approve all” is sufficient.
 
 ## E. Explicitly outside this sign-off

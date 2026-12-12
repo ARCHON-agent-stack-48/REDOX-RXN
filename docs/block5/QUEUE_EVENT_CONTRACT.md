@@ -99,6 +99,19 @@ Fields: `queue_item_id`, `wall_id`, `wall_version`, `attempt_number`,
 `attempt_id`, `verdict` (`breach`/`no_breach`/`needs_review`), `verdict_ref`,
 `weakness_id` (required for a novel breach).
 
+### `queue.review.resolved`
+
+Resolves one `needs-review` item with a conclusive verifier result supplied on
+human resume. The original needs-review attempt is already counted; this event
+does not add another attempt.
+
+Fields: `queue_item_id`, `wall_id`, `wall_version`, `attempt_number`, `verdict`
+(`breach`/`no_breach`), `verdict_ref`, `weakness_id` (required for breach).
+
+The accompanying `queue.item.updated` applies the normal breach/no-breach rule.
+The controller first verifies that `verdict_ref` is a verifier-authored event
+matching the item's wall/version and original attempt ID.
+
 ### `queue.reinforcement.linked`
 
 Connects an accepted `reinforcement_appended` event to the queue.
@@ -131,6 +144,8 @@ weakness IDs.
 | `no_breach`, attempt 1 | disposition `deferred`; append one retry item at the tail |
 | `no_breach`, attempt 2 | disposition `archived`, reason `two_no_breach_attempts` |
 | `needs_review` | disposition `needs-review`; keep position; scheduling suspended |
+| `needs_review` resolved as `no_breach` | apply the no-breach rule without adding an attempt: retry if under the limit, archive if the limit is reached |
+| `needs_review` resolved as `breach` | apply the breach rule without adding an attempt: preserve for reinforcement, or archive a repeated weakness |
 
 Evidence binding is strict: `verdict_ref` must identify a verifier-authored
 event whose verdict matches, and whose `wall`/`wall_version`/`attempt_id`, when
@@ -192,16 +207,15 @@ Implemented and covered by tests:
 - novel-breach preserve + reinforcement append link;
 - repeat-addressed-weakness archive;
 - cancellation on termination and emergency stop;
+- `needs-review` suspension plus conclusive human-resume resolution;
 - restart replay and a dashboard projection equality check;
 - full offline lifecycle acceptance (fake providers only).
 
 Outstanding:
 
 - owner/team sign-off on queue and lifecycle semantics;
-- needs-review human disposition events and resume mapping;
 - controller-budget-stop wiring;
 - attachment of the live orchestration loop to this queue API;
-- dashboard connection to the pushed Block 5 UI commit;
 - a genuine live five-role run (approved providers/credentials required).
 
 Verification:

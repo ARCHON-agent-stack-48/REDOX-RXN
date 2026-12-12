@@ -294,6 +294,7 @@ class QueueLedger:
                 "queue.order.updated",
                 "queue.attempt.recorded",
                 "queue.reinforcement.linked",
+                "queue.review.resolved",
             }:
                 continue
             else:
@@ -560,6 +561,162 @@ class QueueLedger:
                 wall_version=item.wall_version,
                 source_version=item.source_version,
                 attempt_count=attempt_number,
+                addressed_weakness_ids=item.addressed_weakness_ids,
+            )
+            self._emit(
+                "queue.item.created",
+                items=self._all_snapshots(),
+                order=list(self._order),
+                item=retry.snapshot(),
+                reason="retry",
+            )
+            self._emit_order_update(order_before, "first_no_breach")
+            return QueueAttemptResult(updated, retry_item=retry)
+
+    def resolve_review(
+        self,
+        queue_item_id: str,
+        *,
+        verdict: str,
+        verdict_ref: str,
+        actor: str = "controller",
+        weakness_id: str | None = None,
+    ) -> QueueAttemptResult:
+        """Resolve one needs-review item with a conclusive verifier result.
+
+        The needs-review attempt is already counted. This method applies the
+        human-requested conclusive result without adding another attempt, then
+        uses the same disposition rules as a normal attempt.
+        """
+        actor = _text(actor, "actor")
+        with self._lock:
+            item = self.item(queue_item_id)
+            if item.disposition is not Disposition.NEEDS_REVIEW:
+                raise QueueError("only a needs-review item can be resolved")
+            try:
+                normalized = normalize_verdict(verdict)
+            except ValueError as exc:
+                raise QueueError(str(exc)) from exc
+            if normalized == "needs_review":
+                raise QueueError("review disposition must be conclusive")
+
+            attempt_id: str | None = None
+            for event in read_events(self.event_log.path):
+                if (
+                    event.get("type") == "queue.attempt.recorded"
+                    and event.get("queue_item_id") == item.queue_item_id
+                ):
+                    recorded = event.get("attempt_id")
+                    if isinstance(recorded, str) and recorded.strip():
+                        attempt_id = recorded.strip()
+            verdict_event = self._verdict_event(
+                verdict_ref,
+                item=item,
+                expected=normalized,
+                attempt_id=attempt_id,
+            )
+
+            weakness: str | None = None
+            if normalized == "breach":
+                raw_weakness = weakness_id or verdict_event.get("weakness_id")
+                weakness = _text(raw_weakness, "weakness_id")
+
+            self._emit(
+                "queue.review.resolved",
+                actor=actor,
+                queue_item_id=item.queue_item_id,
+                wall_id=item.wall_id,
+                wall_version=item.wall_version,
+                attempt_number=item.attempt_count,
+                verdict=normalized,
+                verdict_ref=verdict_ref,
+                weakness_id=weakness,
+            )
+
+            order_before = list(self._order)
+            if normalized == "breach":
+                if weakness in item.addressed_weakness_ids:
+                    updated = replace(
+                        item,
+                        disposition=Disposition.ARCHIVED,
+                        last_verdict="breach",
+                        last_verdict_ref=verdict_ref,
+                        reason="repeat_addressed_weakness",
+                    )
+                    self._items[item.queue_item_id] = updated
+                    self._remove_from_order(item.queue_item_id)
+                    self._emit_item_update(
+                        updated,
+                        previous=item,
+                        reason="repeat_addressed_weakness",
+                        verdict_ref=verdict_ref,
+                        requested_by=actor,
+                    )
+                    self._emit_order_update(
+                        order_before, "repeat_addressed_weakness"
+                    )
+                    return QueueAttemptResult(updated)
+
+                updated = replace(
+                    item,
+                    disposition=Disposition.BREACHED,
+                    last_verdict="breach",
+                    last_verdict_ref=verdict_ref,
+                    reason="verified_breach",
+                )
+                self._items[item.queue_item_id] = updated
+                self._remove_from_order(item.queue_item_id)
+                self._emit_item_update(
+                    updated,
+                    previous=item,
+                    reason="verified_breach",
+                    verdict_ref=verdict_ref,
+                    requested_by=actor,
+                )
+                self._emit_order_update(order_before, "verified_breach")
+                return QueueAttemptResult(updated)
+
+            if item.attempt_count >= item.attempt_limit:
+                updated = replace(
+                    item,
+                    disposition=Disposition.ARCHIVED,
+                    last_verdict="no_breach",
+                    last_verdict_ref=verdict_ref,
+                    reason="two_no_breach_attempts",
+                )
+                self._items[item.queue_item_id] = updated
+                self._remove_from_order(item.queue_item_id)
+                self._emit_item_update(
+                    updated,
+                    previous=item,
+                    reason="two_no_breach_attempts",
+                    verdict_ref=verdict_ref,
+                    requested_by=actor,
+                )
+                self._emit_order_update(order_before, "two_no_breach_attempts")
+                return QueueAttemptResult(updated)
+
+            updated = replace(
+                item,
+                disposition=Disposition.DEFERRED,
+                last_verdict="no_breach",
+                last_verdict_ref=verdict_ref,
+                reason="first_no_breach",
+            )
+            self._items[item.queue_item_id] = updated
+            self._remove_from_order(item.queue_item_id)
+            self._emit_item_update(
+                updated,
+                previous=item,
+                reason="first_no_breach",
+                verdict_ref=verdict_ref,
+                requested_by=actor,
+            )
+            retry = self._new_queued_item(
+                wall_id=item.wall_id,
+                wall_version=item.wall_version,
+                source_version=item.source_version,
+                attempt_count=item.attempt_count,
                 addressed_weakness_ids=item.addressed_weakness_ids,
             )
             self._emit(
@@ -844,7 +1001,7 @@ class QueueLedger:
         *,
         item: QueueItem,
         expected: str,
-        attempt_id: str,
+        attempt_id: str | None,
     ) -> dict[str, Any]:
         event = next(
             (
@@ -880,6 +1037,10 @@ class QueueLedger:
         ):
             raise QueueError("verdict wall version does not match the queue item")
         recorded_attempt = event.get("attempt_id")
-        if recorded_attempt is not None and recorded_attempt != attempt_id:
+        if (
+            recorded_attempt is not None
+            and attempt_id is not None
+            and recorded_attempt != attempt_id
+        ):
             raise QueueError("verdict attempt_id does not match the recorded attempt")
         return event

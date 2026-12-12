@@ -129,6 +129,15 @@ def _event_fields(event: dict[str, Any]) -> dict[str, Any]:
             "appended_ref",
             "targeted_weakness",
         ),
+        "queue.review.resolved": (
+            "queue_item_id",
+            "wall_id",
+            "wall_version",
+            "attempt_number",
+            "verdict",
+            "verdict_ref",
+            "weakness_id",
+        ),
     }.get(event_type, ())
 
     for key in allowed_fields:
