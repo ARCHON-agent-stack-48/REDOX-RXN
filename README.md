@@ -432,6 +432,7 @@ working documents under [`docs/`](./docs/):
 | [Decision guide](./docs/block1/block1-decisions-explained.md) | Plain-language explanation of open design choices |
 | [Ishaan's work blocks](./docs/block1/ishaan-work-blocks.md) | Controller and integration delivery sequence |
 | [Ishaan's Block 1 contract proposal](./docs/BLOCK1_ISHAAN_CONTRACT_PROPOSAL.md) | Proposed contract and owner sign-off register; not yet team-approved |
+| [Ishaan's Block 5 dashboard](./docs/block5/README.md) | Local read-only event projection, security boundary, council vote, and queue-data limitations |
 | [Block 1 Reply](./docs/BLOCK1_REPLY_EN.md) | Proposed decisions on the Block 1 team decision sheet |
 | [Security Core](./docs/SECURITY_CORE.md) | Implemented wall engine, gateway, verifier, event log, seal, report, CLI, and contracts |
 | [Demo Script](./docs/DEMO_SCRIPT.md) | Capture plan, exact evidence refs, fallback commands, and submission checklist |
@@ -453,7 +454,8 @@ python3.10 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 
 ./redox demo                  # v1 -> v2, two sealed runs + Trust Reports
-.venv/bin/python -m pytest -q # 70 offline tests
+./redox dashboard --runs runs # local read-only dashboard at 127.0.0.1:8765
+.venv/bin/python -m pytest -q # offline tests
 ./redox tamper-demo --run runs/<v1-run>   # SEAL VERIFIED -> BROKEN -> restored
 ```
 
@@ -475,7 +477,7 @@ The v2 report stops at **PENDING**; a human must record the final decision:
 ./redox decide --run runs/<v2-run> --decision approve --operator "Your Name"
 ```
 
-The **dashboard, public deployment, live model adapter, and four-defender coordinator are still in progress**. The tested subject in this core is explicitly labelled `scripted-subject-v1 (deterministic replay)`; the provider adapter will emit the same tool calls through the same gateway. Provider credentials must remain server-side and must never be placed in the tested model's tool environment or public logs. Never serve a run directory as static files: it contains the synthetic vault and the mock outbox.
+The local dashboard is a read-only projection of an allowlisted subset of run events; its API binds only to `127.0.0.1`, never serves run directories, and excludes defender-private events and raw tool inputs/outputs. Queue-item execution/order events are not implemented, so the dashboard explicitly reports queue data as unavailable rather than showing an inferred empty queue. Public deployment and live provider configuration remain out of scope. The tested subject in the deterministic proof core is explicitly labelled `scripted-subject-v1 (deterministic replay)`. Provider credentials must remain server-side and must never be placed in the tested model's tool environment or public logs.
 
 ---
 

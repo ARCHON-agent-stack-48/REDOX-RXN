@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>REDOX RXN / Run monitor</title>
+    <link rel="stylesheet" href="/dashboard.css">
+    <script src="/dashboard.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/">REDOX<span>RXN</span></a>
+      <span class="read-only"><i></i> READ-ONLY / RECORDED FACTS</span>
+    </header>
+    <main>
+      <section class="intro">
+        <p class="eyebrow">LOCAL EXPERIMENT MONITOR</p>
+        <h1>Run <span>observability</span></h1>
+        <p>Every item below is projected from the selected run's persisted event log. No activity is simulated.</p>
+      </section>
+      <section class="layout" aria-label="Run data">
+        <aside class="panel run-picker">
+          <div class="section-heading"><span>01 / RUNS</span><button id="refresh" type="button">REFRESH</button></div>
+          <div id="runs" class="run-list" aria-live="polite">Loading runs…</div>
+        </aside>
+        <section class="main-column">
+          <div id="notice" class="notice" role="status">Loading persisted runs…</div>
+          <section class="panel summary">
+            <div class="section-heading"><span>02 / RUN SNAPSHOT</span><span id="integrity" class="integrity">—</span></div>
+            <div class="summary-grid">
+              <div><small>RUN ID</small><strong id="run-id">—</strong></div>
+              <div><small>STATE</small><strong id="state">—</strong></div>
+              <div><small>SCENARIO</small><strong id="scenario">—</strong></div>
+              <div><small>TESTED ROLE</small><strong id="model-role">—</strong></div>
+            </div>
+          </section>
+          <section class="panel walls">
+            <div class="section-heading"><span>03 / WALLS</span><span>RECORDED IDS ONLY</span></div>
+            <div id="walls" class="wall-list"><span class="muted">No wall snapshot recorded.</span></div>
+          </section>
+          <section class="panel queue">
+            <div class="section-heading"><span>04 / QUEUE</span><span>BACKEND-OWNED</span></div>
+            <p id="queue-status" class="muted">Queue data is not available.</p>
+          </section>
+          <section class="panel feed">
+            <div class="section-heading"><span>05 / EVENT FEED</span><span id="event-count">0 EVENTS</span></div>
+            <div id="events" class="event-list"><span class="muted">Select a run to inspect its events.</span></div>
+          </section>
+        </section>
+      </section>
+      <footer>Dashboard data is not an authorization or safety decision. Queue execution and queue-item events are not implemented in the current backend.</footer>
+    </main>
+  </body>
+</html>

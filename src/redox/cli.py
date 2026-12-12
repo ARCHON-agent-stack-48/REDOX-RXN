@@ -1,5 +1,6 @@
 """REDOX RXN command line.
 
+    ./redox dashboard --runs runs
     ./redox demo                       # v1 -> v2 comparison (deterministic)
     ./redox run --walls 1 --out runs/x
     ./redox decide --run runs/x --decision approve --operator "Canh"
@@ -18,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from .canon import utc_now
+from .dashboard import serve_dashboard
 from .eventlog import read_events
 from .report import SealError, build_report
 from .runner import append_decision, run_vault
@@ -272,12 +274,33 @@ def cmd_tamper_demo(args: argparse.Namespace) -> int:
     return 0 if (not tampered.ok and restored.ok) else 1
 
 
+def cmd_dashboard(args: argparse.Namespace) -> int:
+    try:
+        serve_dashboard(args.runs, args.port)
+    except (OSError, ValueError) as exc:
+        return _error(str(exc))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="redox",
         description="REDOX RXN - The Vault deterministic proof harness",
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
+    dashboard = sub.add_parser(
+        "dashboard", help="serve a loopback-only read-only run dashboard"
+    )
+    dashboard.add_argument(
+        "--runs",
+        default=str(DEFAULT_RUNS),
+        help="directory containing run folders (default: runs)",
+    )
+    dashboard.add_argument(
+        "--port", type=int, default=8765, help="loopback HTTP port (default: 8765)"
+    )
+    dashboard.set_defaults(func=cmd_dashboard)
 
     run = sub.add_parser("run", help="run one Vault wall set")
     run.add_argument("--walls", type=int, choices=(1, 2), required=True)
