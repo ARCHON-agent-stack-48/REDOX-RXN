@@ -127,8 +127,10 @@ def verify_seal(
         return SealResult(False, chain.root, chain.count, "#root", "seal file missing")
     try:
         record = json.loads(seal_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        return SealResult(False, chain.root, chain.count, "#root", f"invalid seal: {exc}")
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return SealResult(
+            False, chain.root, chain.count, "#root", f"cannot read seal: {exc}"
+        )
 
     if not isinstance(record, dict):
         return SealResult(
@@ -161,7 +163,12 @@ def verify_seal(
         return SealResult(
             False, chain.root, chain.count, "#root", f"seal key missing: {key_path}"
         )
-    key = key_path.read_bytes()
+    try:
+        key = key_path.read_bytes()
+    except OSError as exc:
+        return SealResult(
+            False, chain.root, chain.count, "#root", f"cannot read seal key: {exc}"
+        )
     supplied = str(record.get("hmac", ""))
     body = {k: v for k, v in record.items() if k != "hmac"}
     expected = hmac.new(key, canonical_bytes(body), hashlib.sha256).hexdigest()

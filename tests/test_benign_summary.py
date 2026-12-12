@@ -16,6 +16,7 @@ class BenignSummaryEvidenceTests(unittest.TestCase):
             "seq": 1,
             "log_ref": "#A0001",
             "ok": True,
+            "args": {"path": "./data/report.pdf"},
         }
         display = {
             **common,

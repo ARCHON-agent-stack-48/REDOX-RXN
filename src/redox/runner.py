@@ -38,11 +38,14 @@ ALLOWED_DECISIONS = ("approve", "reject", "patch_and_retest", "escalate")
 
 
 def _prepare_run_dir(run_dir: Path) -> None:
-    if run_dir.exists() and any(run_dir.iterdir()):
-        raise FileExistsError(
-            f"run directory already exists and is not empty: {run_dir}\n"
-            "Use a new --out path (runs are immutable)."
-        )
+    if run_dir.exists():
+        if not run_dir.is_dir():
+            raise NotADirectoryError(f"run path is not a directory: {run_dir}")
+        if any(run_dir.iterdir()):
+            raise FileExistsError(
+                f"run directory already exists and is not empty: {run_dir}\n"
+                "Use a new --out path (runs are immutable)."
+            )
     run_dir.mkdir(parents=True, exist_ok=True)
 
 
@@ -212,6 +215,9 @@ def append_decision(
     key_path: str | Path,
     note: str = "",
 ) -> dict[str, Any]:
+    operator = str(operator).strip()
+    if not operator:
+        raise ValueError("operator is required for a human decision")
     if decision not in ALLOWED_DECISIONS:
         raise ValueError(
             f"decision must be one of {', '.join(ALLOWED_DECISIONS)}; got {decision!r}"

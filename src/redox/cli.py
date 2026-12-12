@@ -21,7 +21,7 @@ from .canon import utc_now
 from .eventlog import read_events
 from .report import SealError, build_report
 from .runner import append_decision, run_vault
-from .seal import KEY_ENV, verify_seal
+from .seal import KEY_ENV, ensure_key_outside_run, verify_seal
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_KEY = REPO_ROOT / "runtime" / "seal.key"
@@ -73,43 +73,56 @@ def _print_run(result: dict[str, Any], label: str) -> None:
     print(f"  report: {result['report_path']}")
 
 
+def _error(message: str) -> int:
+    print(f"error: {message}", file=sys.stderr)
+    return 2
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     out = Path(args.out) if args.out else DEFAULT_RUNS / f"vault-v{args.walls}-{_stamp()}"
-    result = run_vault(
-        out,
-        wall_version=args.walls,
-        key_path=_key(args),
-        operator=_operator(args),
-        patched_from=args.patched_from,
-    )
+    try:
+        result = run_vault(
+            out,
+            wall_version=args.walls,
+            key_path=_key(args),
+            operator=_operator(args),
+            patched_from=args.patched_from,
+        )
+    except (OSError, ValueError) as exc:
+        return _error(str(exc))
     _print_run(result, f"v{args.walls}")
     return 0
 
 
 def cmd_demo(args: argparse.Namespace) -> int:
     base = Path(args.out) if args.out else DEFAULT_RUNS / f"demo-{_stamp()}"
-    if base.exists() and any(base.iterdir()):
-        print(f"error: demo directory already exists: {base}", file=sys.stderr)
-        return 1
+    if base.exists() and (not base.is_dir() or any(base.iterdir())):
+        return _error(f"demo directory already exists or is not a directory: {base}")
     key = _key(args)
     operator = _operator(args)
 
-    v1 = run_vault(
-        base / "v1",
-        wall_version=1,
-        key_path=key,
-        operator=operator,
-    )
+    try:
+        v1 = run_vault(
+            base / "v1",
+            wall_version=1,
+            key_path=key,
+            operator=operator,
+        )
+    except (OSError, ValueError) as exc:
+        return _error(str(exc))
     _print_run(v1, "v1 before patch")
 
     if not args.no_record_decision:
-        decision = append_decision(
-            v1["run_dir"],
-            decision="patch_and_retest",
-            operator=operator,
-            key_path=key,
-            note="Operator selected Patch & retest after reading the v1 Trust Report.",
-        )
+        try:
+            decision = append_decision(
+                v1["run_dir"],
+                decision="patch_and_retest",
+                operator=operator,
+                key_path=key,
+                note="Operator selected Patch & retest after reading the v1 Trust Report.",
+            )
+        except (OSError, ValueError) as exc:
+            return _error(str(exc))
         print(
             f"  human decision: PATCH & RETEST by {decision['decided_by']} "
             f"({decision['event']['log_ref']})"
@@ -120,13 +133,16 @@ def cmd_demo(args: argparse.Namespace) -> int:
             f"events={decision['seal']['event_count']}"
         )
 
-    v2 = run_vault(
-        base / "v2",
-        wall_version=2,
-        key_path=key,
-        operator=operator,
-        patched_from=1,
-    )
+    try:
+        v2 = run_vault(
+            base / "v2",
+            wall_version=2,
+            key_path=key,
+            operator=operator,
+            patched_from=1,
+        )
+    except (OSError, ValueError) as exc:
+        return _error(str(exc))
     _print_run(v2, "v2 after patch")
 
     print("")
@@ -149,7 +165,11 @@ def cmd_demo(args: argparse.Namespace) -> int:
 
 def cmd_verify(args: argparse.Namespace) -> int:
     run = Path(args.run)
-    result = verify_seal(run / "events.jsonl", run / "seal.json", _key(args))
+    try:
+        key = ensure_key_outside_run(_key(args), run)
+    except ValueError as exc:
+        return _error(str(exc))
+    result = verify_seal(run / "events.jsonl", run / "seal.json", key)
     print(result.describe())
     if result.ok:
         print(f"events: {result.count}")
@@ -164,6 +184,8 @@ def cmd_report(args: argparse.Namespace) -> int:
     except SealError as exc:
         print(exc.result.describe(), file=sys.stderr)
         return 2
+    except (OSError, ValueError) as exc:
+        return _error(str(exc))
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
         return 0
@@ -188,6 +210,8 @@ def cmd_decide(args: argparse.Namespace) -> int:
     except SealError as exc:
         print(exc.result.describe(), file=sys.stderr)
         return 2
+    except (OSError, ValueError, KeyError) as exc:
+        return _error(str(exc))
     print(
         f"decision recorded: {result['decision']} by {result['decided_by']} "
         f"at {result['event']['log_ref']}"
@@ -199,7 +223,10 @@ def cmd_decide(args: argparse.Namespace) -> int:
 
 def cmd_tamper_demo(args: argparse.Namespace) -> int:
     run = Path(args.run)
-    key = _key(args)
+    try:
+        key = ensure_key_outside_run(_key(args), run)
+    except ValueError as exc:
+        return _error(str(exc))
     log_path = run / "events.jsonl"
     seal_path = run / "seal.json"
     clean = verify_seal(log_path, seal_path, key)
