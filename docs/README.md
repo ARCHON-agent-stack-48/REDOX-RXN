@@ -12,6 +12,7 @@ Team working documents for the 48-hour build. The product overview is in [`../RE
 | [Block 1 Reply](./BLOCK1_REPLY_EN.md) | Proposed decisions on the Block 1 team decision sheet |
 | [Ishaan's Block 1 Contract Proposal](./BLOCK1_ISHAAN_CONTRACT_PROPOSAL.md) | Proposed wall, defender, queue, state/event, budget, and integration decisions; pending owner sign-off |
 | [Ishaan's Block 1 document index](./block1/README.md) | All 16 local Block 1 documents, including council reviews and sign-off materials |
+| [Ishaan's Block 2 controller foundation](./block2/README.md) | Controller config, state, budget and human-control implementation status |
 | [Team Pack](./REDOX_RXN_TEAM_PACK.md) | All four core docs in one file for quick reading |
 | [Security Core](./SECURITY_CORE.md) | **Implemented:** wall engine, gateway, verifier, event log, seal, Trust Report, CLI, and integration contract |
 | [Demo Script](./DEMO_SCRIPT.md) | **Capture plan:** preflight, manual and fast paths, exact evidence refs, fallback commands, submission checklist |

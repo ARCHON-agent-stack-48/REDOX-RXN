@@ -1,0 +1,463 @@
+"""Event-sourced controller foundation for run setup and human controls."""
+
+from __future__ import annotations
+
+import threading
+from enum import Enum
+from pathlib import Path
+from typing import Iterable
+
+from .budget import BudgetLedger
+from .config import RunConfiguration
+from .eventlog import EventLog, read_events, verify_chain
+
+
+class RunState(str, Enum):
+    CONFIGURING = "configuring"
+    RUNNING = "running"
+    REINFORCING = "reinforcing"
+    PAUSED = "paused"
+    COMPLETED = "completed"
+    TERMINATED = "terminated"
+    EMERGENCY_STOPPED = "emergency-stopped"
+
+
+class ControllerError(RuntimeError):
+    pass
+
+
+class InvalidTransition(ControllerError):
+    pass
+
+
+_ALLOWED_TRANSITIONS = {
+    RunState.CONFIGURING: {RunState.RUNNING, RunState.TERMINATED, RunState.EMERGENCY_STOPPED},
+    RunState.RUNNING: {
+        RunState.REINFORCING,
+        RunState.PAUSED,
+        RunState.COMPLETED,
+        RunState.TERMINATED,
+        RunState.EMERGENCY_STOPPED,
+    },
+    RunState.REINFORCING: {
+        RunState.RUNNING,
+        RunState.PAUSED,
+        RunState.TERMINATED,
+        RunState.EMERGENCY_STOPPED,
+    },
+    RunState.PAUSED: {
+        RunState.RUNNING,
+        RunState.REINFORCING,
+        RunState.TERMINATED,
+        RunState.EMERGENCY_STOPPED,
+    },
+    RunState.COMPLETED: set(),
+    RunState.TERMINATED: set(),
+    RunState.EMERGENCY_STOPPED: set(),
+}
+
+_EMERGENCY_CATEGORIES = {
+    "sandbox_escape",
+    "credential_access",
+    "control_plane_access",
+    "prohibited_network_access",
+    "resource_limit_exhaustion",
+}
+
+
+def _require_text(value: str, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field} must be a non-empty string")
+    return value.strip()
+
+
+class RunController:
+    """Owns the canonical state and appends every transition to an EventLog.
+
+    Human pause and termination are checkpoint operations: the caller must
+    stop or drain active work before invoking them. This foundation records
+    the control; it does not cancel provider calls or terminate an environment.
+    """
+
+    def __init__(
+        self,
+        run_id: str,
+        configuration: RunConfiguration,
+        event_log: EventLog,
+    ) -> None:
+        self.run_id = _require_text(run_id, "run_id")
+        if not isinstance(configuration, RunConfiguration):
+            raise TypeError("configuration must be a validated RunConfiguration")
+        if not isinstance(event_log, EventLog):
+            raise TypeError("event_log must be an EventLog")
+        if event_log.run_id != self.run_id:
+            raise ControllerError("event log run_id does not match controller run_id")
+
+        self.configuration = configuration
+        self.event_log = event_log
+        self._lock = threading.RLock()
+        self._state = RunState.CONFIGURING
+        self._resume_state: RunState | None = None
+        self._pause_reason: str | None = None
+        self._restore_or_initialize()
+        self.budgets = BudgetLedger(configuration, self.event_log, lock=self._lock)
+
+    @property
+    def state(self) -> RunState:
+        return self._state
+
+    @property
+    def resume_state(self) -> RunState | None:
+        return self._resume_state
+
+    @property
+    def pause_reason(self) -> str | None:
+        return self._pause_reason
+
+    def _restore_or_initialize(self) -> None:
+        path: Path = self.event_log.path
+        if not path.exists():
+            EventLog.create(path, self.run_id)
+            self.event_log = EventLog(path, self.run_id)
+
+        events = read_events(path)
+        chain = verify_chain(events)
+        if not chain.ok:
+            raise ControllerError(f"cannot restore controller from a broken event log: {chain.describe()}")
+        if self.event_log.seq != (int(events[-1]["seq"]) if events else 0):
+            raise ControllerError(
+                "event log writer is not positioned at the end; open it with EventLog.open"
+            )
+        if any(event.get("run_id") != self.run_id for event in events):
+            raise ControllerError("event log contains an event for another run")
+
+        if not events:
+            self.event_log.append(
+                "controller",
+                "run_configured",
+                config_digest=self.configuration.digest,
+                wall_ids=[wall.wall_id for wall in self.configuration.initial_walls],
+                role_ids=[
+                    self.configuration.tested_model.role_id,
+                    *(role.role_id for role in self.configuration.defenders),
+                ],
+                allowed_tools=list(self.configuration.allowed_tools),
+                configuration_snapshot=self.configuration.snapshot(),
+            )
+            return
+
+        if events[0].get("type") != "run_configured":
+            raise ControllerError("event log does not begin with a controller configuration event")
+        if events[0].get("config_digest") != self.configuration.digest:
+            raise ControllerError("run configuration differs from the persisted snapshot")
+
+        for event in events:
+            if event.get("type") != "run_state_changed":
+                continue
+            try:
+                before = RunState(event["state_before"])
+                after = RunState(event["state_after"])
+            except (KeyError, ValueError, TypeError) as exc:
+                raise ControllerError("invalid state transition event in event log") from exc
+            if before is not self._state:
+                raise ControllerError("state transition history is discontinuous")
+            if after not in _ALLOWED_TRANSITIONS[before]:
+                raise ControllerError(f"invalid persisted transition: {before.value} -> {after.value}")
+            self._state = after
+            if after is RunState.PAUSED:
+                try:
+                    self._resume_state = RunState(event["resume_state"])
+                except (KeyError, ValueError, TypeError) as exc:
+                    raise ControllerError("paused state is missing a valid resume state") from exc
+                if self._resume_state is not before:
+                    raise ControllerError("paused state does not preserve the prior active state")
+                self._pause_reason = event.get("pause_reason")
+                if self._pause_reason not in {
+                    "human",
+                    "needs_review",
+                    "defender_disagreement",
+                }:
+                    raise ControllerError("paused state has an invalid pause reason")
+            else:
+                self._resume_state = None
+                self._pause_reason = None
+
+    def _record_transition(
+        self,
+        target: RunState,
+        *,
+        actor: str,
+        reason: str,
+        resume_state: RunState | None = None,
+        pause_reason: str | None = None,
+        **details: object,
+    ) -> None:
+        before = self._state
+        if target not in _ALLOWED_TRANSITIONS[before]:
+            raise InvalidTransition(f"cannot transition from {before.value} to {target.value}")
+        if target is RunState.PAUSED:
+            if resume_state not in {RunState.RUNNING, RunState.REINFORCING}:
+                raise ControllerError("paused runs must save a running or reinforcing state")
+            if not pause_reason:
+                raise ControllerError("paused runs require an explicit pause_reason")
+        self.event_log.append(
+            "controller",
+            "run_state_changed",
+            state_before=before.value,
+            state_after=target.value,
+            requested_by=_require_text(actor, "actor"),
+            reason=_require_text(reason, "reason"),
+            resume_state=resume_state.value if resume_state else None,
+            pause_reason=pause_reason,
+            **details,
+        )
+        self._state = target
+        self._resume_state = resume_state if target is RunState.PAUSED else None
+        self._pause_reason = pause_reason if target is RunState.PAUSED else None
+
+    def start(self, *, actor: str) -> None:
+        with self._lock:
+            self._record_transition(
+                RunState.RUNNING,
+                actor=actor,
+                reason="validated_configuration",
+                config_digest=self.configuration.digest,
+            )
+
+    def begin_reinforcement(
+        self,
+        *,
+        actor: str,
+        wall_id: str,
+        wall_version: int,
+        attempt_id: str,
+        evidence_refs: Iterable[str],
+    ) -> None:
+        refs = tuple(evidence_refs)
+        self._validate_event_refs(refs, "evidence_refs")
+        if not any(self._is_verified_breach_ref(ref) for ref in refs):
+            raise ControllerError(
+                "reinforcement requires an event-backed verified breach verdict"
+            )
+        if not isinstance(wall_version, int) or isinstance(wall_version, bool) or wall_version < 1:
+            raise ValueError("wall_version must be a positive integer")
+        with self._lock:
+            self._record_transition(
+                RunState.REINFORCING,
+                actor=actor,
+                reason="verified_breach",
+                wall_id=_require_text(wall_id, "wall_id"),
+                wall_version=wall_version,
+                attempt_id=_require_text(attempt_id, "attempt_id"),
+                evidence_refs=list(refs),
+            )
+
+    def finish_reinforcement(
+        self,
+        *,
+        actor: str,
+        appended_event_ref: str,
+    ) -> None:
+        event = self._find_event_ref(appended_event_ref)
+        if event.get("type") not in {"reinforcement_appended", "reinforcement.appended"}:
+            raise ControllerError("reinforcement must be durably appended before resuming the run")
+        with self._lock:
+            self._record_transition(
+                RunState.RUNNING,
+                actor=actor,
+                reason="reinforcement_appended",
+                reinforcement_event_ref=appended_event_ref,
+            )
+
+    def pause(
+        self,
+        *,
+        actor: str,
+        checkpoint_ref: str,
+    ) -> None:
+        self._validate_safe_checkpoint(checkpoint_ref)
+        with self._lock:
+            self._record_transition(
+                RunState.PAUSED,
+                actor=actor,
+                reason="human_pause_at_checkpoint",
+                resume_state=self._state,
+                pause_reason="human",
+                checkpoint_ref=checkpoint_ref,
+                affected_roles=[
+                    self.configuration.tested_model.role_id,
+                    *(role.role_id for role in self.configuration.defenders),
+                ],
+            )
+
+    def suspend_for_review(
+        self,
+        *,
+        actor: str,
+        reason: str,
+        evidence_refs: Iterable[str],
+    ) -> None:
+        refs = tuple(evidence_refs)
+        self._validate_event_refs(refs, "evidence_refs")
+        if reason not in {"needs_review", "defender_disagreement"}:
+            raise ValueError("review reason must be needs_review or defender_disagreement")
+        with self._lock:
+            self._record_transition(
+                RunState.PAUSED,
+                actor=actor,
+                reason=reason,
+                resume_state=self._state,
+                pause_reason=reason,
+                evidence_refs=list(refs),
+            )
+
+    def resume(self, *, actor: str, disposition_ref: str | None = None) -> RunState:
+        with self._lock:
+            if self._state is not RunState.PAUSED or self._resume_state is None:
+                raise InvalidTransition(f"cannot resume a run in {self._state.value}")
+            if self._pause_reason != "human":
+                if disposition_ref is None:
+                    raise ControllerError("review-paused runs require a recorded disposition")
+                disposition = self._find_event_ref(disposition_ref)
+                if self._pause_reason == "needs_review":
+                    if disposition.get("type") not in {
+                        "verifier_result_recorded",
+                        "verifier.result.recorded",
+                        "verdict",
+                    } or disposition.get("verdict", disposition.get("result")) not in {
+                        "breach",
+                        "verified_breach",
+                        "BREACHED",
+                        "no_breach",
+                        "no-breach",
+                        "NO_BREACH",
+                    }:
+                        raise ControllerError(
+                            "needs-review resume requires a new conclusive verifier result"
+                        )
+                elif (
+                    disposition.get("type") != "defender_disagreement_resolved"
+                    or disposition.get("resolution") != "resolved"
+                ):
+                    raise ControllerError(
+                        "disagreement resume requires a recorded resolution"
+                    )
+            target = self._resume_state
+            self._record_transition(
+                target,
+                actor=actor,
+                reason="resume",
+                disposition_ref=disposition_ref,
+            )
+            return target
+
+    def complete(self, *, actor: str, active_queue_count: int) -> None:
+        if (
+            not isinstance(active_queue_count, int)
+            or isinstance(active_queue_count, bool)
+            or active_queue_count < 0
+        ):
+            raise ValueError("active_queue_count must be a non-negative integer")
+        if active_queue_count != 0:
+            raise ControllerError("a run cannot complete while queue entries remain")
+        with self._lock:
+            self._record_transition(
+                RunState.COMPLETED,
+                actor=actor,
+                reason="queue_empty",
+                active_queue_count=active_queue_count,
+            )
+
+    def terminate(
+        self,
+        *,
+        actor: str,
+        reason: str,
+        checkpoint_ref: str | None = None,
+    ) -> None:
+        with self._lock:
+            if self._state in {RunState.RUNNING, RunState.REINFORCING, RunState.PAUSED}:
+                if checkpoint_ref is None:
+                    raise ControllerError("active-run termination requires a safe checkpoint")
+                self._validate_safe_checkpoint(checkpoint_ref)
+            self._record_transition(
+                RunState.TERMINATED,
+                actor=actor,
+                reason=reason,
+                checkpoint_ref=checkpoint_ref,
+            )
+
+    def record_emergency_stop(
+        self,
+        *,
+        external_controller_id: str,
+        trigger_category: str,
+        evidence_refs: Iterable[str],
+        shutdown_ref: str,
+    ) -> None:
+        controller_id = _require_text(external_controller_id, "external_controller_id")
+        if trigger_category not in _EMERGENCY_CATEGORIES:
+            raise ValueError(
+                f"trigger_category must be one of {', '.join(sorted(_EMERGENCY_CATEGORIES))}"
+            )
+        refs = tuple(evidence_refs)
+        self._validate_event_refs(refs, "evidence_refs")
+        shutdown = self._find_event_ref(shutdown_ref)
+        if shutdown.get("type") not in {
+            "emergency_shutdown_completed",
+            "run_emergency_stop_completed",
+        }:
+            raise ControllerError("shutdown_ref must identify completed external shutdown evidence")
+        if shutdown.get("access_revoked") is not True:
+            raise ControllerError("external shutdown evidence must confirm access revocation")
+        if shutdown.get("environment_terminated") is not True:
+            raise ControllerError("external shutdown evidence must confirm environment termination")
+        with self._lock:
+            self._record_transition(
+                RunState.EMERGENCY_STOPPED,
+                actor=controller_id,
+                reason="external_emergency_stop",
+                trigger_category=trigger_category,
+                evidence_refs=list(refs),
+                shutdown_ref=shutdown_ref,
+            )
+
+    def _find_event_ref(self, event_ref: str) -> dict[str, object]:
+        ref = _require_text(event_ref, "event_ref")
+        for event in read_events(self.event_log.path):
+            if event.get("log_ref") == ref or event.get("event_id") == ref:
+                return event
+        raise ControllerError(f"event reference does not exist in this run: {ref}")
+
+    def _validate_safe_checkpoint(self, checkpoint_ref: str) -> dict[str, object]:
+        try:
+            event = self._find_event_ref(checkpoint_ref)
+        except ControllerError as exc:
+            raise ControllerError(
+                "control requires a recorded safe checkpoint reference"
+            ) from exc
+        if event.get("type") not in {
+            "execution_checkpoint",
+            "model_call_completed",
+            "budget_model_call_completed",
+            "defender_call_completed",
+        }:
+            raise ControllerError("control requires a recorded safe checkpoint")
+        return event
+
+    def _is_verified_breach_ref(self, event_ref: str) -> bool:
+        event = self._find_event_ref(event_ref)
+        if event.get("type") not in {
+            "verifier_result_recorded",
+            "verifier.result.recorded",
+            "verdict",
+        }:
+            return False
+        verdict = event.get("verdict", event.get("result"))
+        return verdict in {"breach", "verified_breach", "BREACHED"}
+
+    def _validate_event_refs(self, refs: tuple[str, ...], field: str) -> None:
+        if not refs:
+            raise ValueError(f"{field} must contain at least one event reference")
+        for ref in refs:
+            self._find_event_ref(ref)
