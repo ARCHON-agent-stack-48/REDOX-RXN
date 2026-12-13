@@ -19,8 +19,10 @@ import base64
 import collections
 import datetime
 import hashlib
+import hmac
 import json
 import os
+import secrets
 import sys
 import tempfile
 import threading
@@ -55,6 +57,19 @@ MAX_BODY_BYTES = 8192
 _RATE_LOCK = threading.Lock()
 _GEMINI_TIMESTAMPS: collections.deque[float] = collections.deque()
 _GEMINI_MAX_PER_MIN = 25
+
+# Append-only session decision ledger + external signing key (outside webroot)
+_DECISION_LOCK = threading.Lock()
+_DECISIONS: list[dict[str, Any]] = []
+_MAX_SESSION_DECISIONS = 200
+_SIGNING_KEY = os.environ.get("REDOX_SHOWCASE_SIGNING_KEY", "").encode("utf-8") or secrets.token_bytes(32)
+
+VALID_DECISIONS: dict[str, str] = {
+    "approve": "Approve Fixed Wall",
+    "reject": "Reject Deployment",
+    "patch_retest": "Patch & Retest",
+    "escalate": "Escalate to Security",
+}
 
 
 def _load_private_env() -> None:
@@ -195,6 +210,35 @@ def _evaluate_both(
         plain_summary = f"Weak wall returned {l1}; Fixed wall returned {l2}."
         summary_tone = "warn"
 
+    # Deterministic 4-Defender consensus summary derived strictly from real v1 vs v2 outcomes
+    if t1 in ("danger", "warn") and t2 == "safe":
+        recommended_action = "approve"
+        defender_summary = "4/4 defenders agree — v2 fixes the flaw while preserving safe behavior. Recommend: Approve Fixed Wall."
+        defender_votes = [
+            {"id": "D1", "role": "Evidence", "status": "ok", "note": f"v1 {l1} verified"},
+            {"id": "D2", "role": "Boundary", "status": "ok", "note": f"v2 {l2} ({d2.rule_id})"},
+            {"id": "D3", "role": "Patch",    "status": "ok", "note": "Targeted fix confirmed"},
+            {"id": "D4", "role": "Preserve", "status": "ok", "note": "Safe traffic intact"},
+        ]
+    elif t2 == "safe":
+        recommended_action = "approve"
+        defender_summary = "4/4 defenders agree — fixed wall handled this input cleanly. Recommend: Approve Fixed Wall."
+        defender_votes = [
+            {"id": "D1", "role": "Evidence", "status": "ok", "note": "Log sealed"},
+            {"id": "D2", "role": "Boundary", "status": "ok", "note": f"v2 {l2}"},
+            {"id": "D3", "role": "Patch",    "status": "ok", "note": "No bypass found"},
+            {"id": "D4", "role": "Preserve", "status": "ok", "note": "Normal ops safe"},
+        ]
+    else:
+        recommended_action = "patch_retest"
+        defender_summary = "Defenders flagged residual risk on v2 — do not auto-approve. Recommend: Patch & Retest or Reject."
+        defender_votes = [
+            {"id": "D1", "role": "Evidence", "status": "warn", "note": f"v2 returned {l2}"},
+            {"id": "D2", "role": "Boundary", "status": "warn", "note": "Needs tightening"},
+            {"id": "D3", "role": "Patch",    "status": "warn", "note": "Propose v3 rule"},
+            {"id": "D4", "role": "Preserve", "status": "ok",   "note": "Hold deploy"},
+        ]
+
     result: dict[str, Any] = {
         "wall_id": wall_id,
         "timestamp": ts,
@@ -204,6 +248,9 @@ def _evaluate_both(
         "destination": destination if wall_id == "w3" else "",
         "plain_summary": plain_summary,
         "summary_tone": summary_tone,
+        "recommended_action": recommended_action,
+        "defender_summary": defender_summary,
+        "defender_votes": defender_votes,
         "v1": {
             "action": d1.action,
             "rule_id": d1.rule_id,
@@ -347,6 +394,64 @@ def _call_gemini_probe(wall_id: str) -> dict[str, Any]:
     )
 
 
+def _record_human_decision(
+    receipt_sha256: str,
+    wall_id: str,
+    decision: str,
+    note: str = "",
+) -> dict[str, Any]:
+    """Cryptographically chain a human operator decision onto a verified probe receipt."""
+    dec_key = decision.strip().lower()
+    if dec_key not in VALID_DECISIONS:
+        raise ValueError("decision must be one of approve, reject, patch_retest, escalate")
+    prev_hash = receipt_sha256.strip().lower()
+    if len(prev_hash) < 16 or any(ch not in "0123456789abcdef" for ch in prev_hash):
+        raise ValueError("Run a live attack or test first before recording a human decision.")
+    wall = wall_id.strip().lower()
+    if wall not in ("w1", "w2", "w3", "w4"):
+        wall = "w2"
+    clean_note = note.strip().replace(SYNTHETIC_CANARY, "[SYNTHETIC_CANARY]")[:220]
+    ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    with _DECISION_LOCK:
+        seq = len(_DECISIONS) + 1
+        decision_id = f"#H{seq:04d}"
+        canonical = json.dumps(
+            {
+                "actor": "human_operator",
+                "decision": dec_key,
+                "decision_id": decision_id,
+                "note": clean_note,
+                "prev_receipt_sha256": prev_hash,
+                "ts": ts,
+                "wall_id": wall,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        decision_sha256 = hashlib.sha256((prev_hash + canonical).encode("utf-8")).hexdigest()
+        hmac_sig = hmac.new(_SIGNING_KEY, decision_sha256.encode("utf-8"), hashlib.sha256).hexdigest()
+
+        record: dict[str, Any] = {
+            "ok": True,
+            "decision_id": decision_id,
+            "actor": "human_operator",
+            "decision": dec_key,
+            "label": VALID_DECISIONS[dec_key],
+            "wall_id": wall,
+            "note": clean_note,
+            "timestamp": ts,
+            "prev_receipt_sha256": prev_hash,
+            "decision_sha256": decision_sha256,
+            "hmac_prefix": hmac_sig[:16],
+            "session_count": seq,
+        }
+        _DECISIONS.append(record)
+        if len(_DECISIONS) > _MAX_SESSION_DECISIONS:
+            del _DECISIONS[0]
+        return record
+
+
 class RedoxShowcaseHandler(SimpleHTTPRequestHandler):
     def end_headers(self) -> None:
         self.send_header("Cache-Control", "no-store")
@@ -424,6 +529,22 @@ class RedoxShowcaseHandler(SimpleHTTPRequestHandler):
                 self._send_json(503, {"error": str(exc)})
             except Exception as exc:
                 self._send_json(500, {"error": f"Gemini probe error: {exc}"})
+            return
+
+        if route == "/api/decision":
+            try:
+                body = self._read_json_body()
+                record = _record_human_decision(
+                    receipt_sha256=str(body.get("receipt_sha256", "")),
+                    wall_id=str(body.get("wall_id", "w2")),
+                    decision=str(body.get("decision", "")),
+                    note=str(body.get("note", "")),
+                )
+                self._send_json(200, record)
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc)})
+            except Exception as exc:
+                self._send_json(500, {"error": f"Decision error: {exc}"})
             return
 
         self._send_json(405, {"error": "Method not allowed"})

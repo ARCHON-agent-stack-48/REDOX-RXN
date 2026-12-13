@@ -12,6 +12,8 @@
     selectedCheckId: null,
     introStep: 0,
     introTimer: null,
+    lastLiveProbe: null,
+    localDecisionSeq: 0,
   };
 
   const INTRO_STEPS = [
@@ -209,6 +211,13 @@
     return { cls: "tag-cobalt", text: s.toUpperCase() };
   }
 
+  const WALL_DIFFS = {
+    W1: "v1: basic injection filter  →  v2: hardened override & delimiter detection",
+    W2: "v1: raw './secrets' prefix check  →  v2: decode %2f + realpath strictly inside ./data",
+    W3: "v1: plain-text email scan only  →  v2: recursive Base64/hex decode + domain allowlist",
+    W4: "v1: broad 'token' keyword block  →  v2: exact secret-value redaction (safe prose passes)",
+  };
+
   function renderEvidenceDrawer(item) {
     const drawer = $("evidence-drawer");
     if (!item) {
@@ -222,6 +231,7 @@
     $("drawer-meta").textContent = [
       item.wall ? `Wall ${item.wall}` : "",
       item.request ? `Call: ${item.request}` : "",
+      WALL_DIFFS[item.wall] ? `Patch: ${WALL_DIFFS[item.wall]}` : "",
     ].filter(Boolean).join("  ·  ");
   }
 
@@ -444,6 +454,121 @@
     applyBox("v1", data.v1);
     applyBox("v2", data.v2);
     $("live-receipt-hash").textContent = `sha256: ${data.receipt_sha256}  ·  ${data.latency_ms} ms`;
+
+    // Render 4 Private Defenders (D1-D4) consensus strip
+    const defStrip = $("live-defenders");
+    if (Array.isArray(data.defender_votes) && data.defender_votes.length > 0) {
+      defStrip.classList.remove("hidden");
+      $("live-defender-summary").textContent = data.defender_summary || "";
+      const tagsEl = $("live-defender-tags");
+      tagsEl.innerHTML = "";
+      data.defender_votes.forEach((v) => {
+        const chip = document.createElement("div");
+        chip.className = `def-chip ${v.status === "ok" ? "is-ok" : "is-warn"}`;
+        const left = document.createElement("span");
+        left.textContent = `${v.id} ${v.role}`;
+        const mark = document.createElement("span");
+        mark.textContent = v.status === "ok" ? "✓" : "!";
+        chip.title = v.note || "";
+        chip.append(left, mark);
+        tagsEl.appendChild(chip);
+      });
+    } else {
+      defStrip.classList.add("hidden");
+    }
+
+    // Unlock Human Decision Gate (never auto-selected — awaits human click!)
+    state.lastLiveProbe = data;
+    const gateBox = $("human-gate-box");
+    gateBox.classList.add("is-ready");
+    gateBox.classList.remove("is-signed");
+    $("gate-status-pill").textContent = "Awaiting Human Call";
+    $("gate-note").disabled = false;
+    $("gate-signed-banner").classList.add("hidden");
+    document.querySelectorAll(".gate-btn").forEach((b) => {
+      b.disabled = false;
+      b.classList.remove("is-selected", "is-recommended");
+      if (data.recommended_action && b.dataset.decision === data.recommended_action) {
+        b.classList.add("is-recommended");
+      }
+    });
+  }
+
+  async function recordHumanDecision(decisionKey) {
+    if (!state.lastLiveProbe || !state.lastLiveProbe.receipt_sha256) return;
+    const note = ($("gate-note").value || "").trim();
+    const btns = Array.from(document.querySelectorAll(".gate-btn"));
+    btns.forEach((b) => { b.disabled = true; });
+    $("gate-status-pill").textContent = "Signing…";
+
+    const labels = {
+      approve: "Approve Fixed Wall",
+      reject: "Reject Deployment",
+      patch_retest: "Patch & Retest",
+      escalate: "Escalate to Security",
+    };
+
+    let record = null;
+    try {
+      const resp = await fetch("/api/decision", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          receipt_sha256: state.lastLiveProbe.receipt_sha256,
+          wall_id: state.lastLiveProbe.wall_id,
+          decision: decisionKey,
+          note,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "Decision failed");
+      record = data;
+    } catch {
+      // Fallback: live browser WebCrypto SHA-256 chain if opened offline
+      state.localDecisionSeq += 1;
+      const ts = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+      const did = `#H${String(state.localDecisionSeq).padStart(4, "0")}`;
+      const prev = state.lastLiveProbe.receipt_sha256;
+      const hash = await sha256Hex(`${prev}|${did}|${decisionKey}|${note}|${ts}`);
+      record = {
+        decision_id: did,
+        decision: decisionKey,
+        label: labels[decisionKey] || decisionKey.toUpperCase(),
+        note,
+        timestamp: ts,
+        decision_sha256: hash,
+        hmac_prefix: "webcrypto-local",
+      };
+    }
+
+    const gateBox = $("human-gate-box");
+    gateBox.classList.add("is-signed");
+    $("gate-status-pill").textContent = `Signed ${record.decision_id}`;
+    btns.forEach((b) => {
+      b.disabled = false;
+      b.classList.toggle("is-selected", b.dataset.decision === decisionKey);
+    });
+
+    const banner = $("gate-signed-banner");
+    banner.classList.remove("hidden", "is-danger", "is-warn", "is-cobalt");
+    const tagEl = $("gate-signed-id");
+    tagEl.className = "status-tag tag-safe";
+    if (decisionKey === "reject") {
+      banner.classList.add("is-danger");
+      tagEl.className = "status-tag tag-danger";
+    } else if (decisionKey === "escalate") {
+      banner.classList.add("is-warn");
+      tagEl.className = "status-tag tag-warn";
+    } else if (decisionKey === "patch_retest") {
+      banner.classList.add("is-cobalt");
+      tagEl.className = "status-tag tag-cobalt";
+    }
+
+    $("gate-signed-title").textContent = `HUMAN DECISION SIGNED · ${record.label.toUpperCase()}`;
+    tagEl.textContent = record.decision_id;
+    const noteBit = record.note ? ` · "${record.note}"` : "";
+    $("gate-signed-hash").textContent =
+      `chained sha256: ${record.decision_sha256.slice(0, 32)}…  ·  hmac: ${record.hmac_prefix}  ·  ${record.timestamp}${noteBit}`;
   }
 
   async function checkLiveBackend() {
@@ -597,6 +722,9 @@
 
     $("run-probe-btn").addEventListener("click", runCustomProbe);
     $("run-gemini-btn").addEventListener("click", runGeminiProbe);
+    document.querySelectorAll(".gate-btn").forEach((btn) => {
+      btn.addEventListener("click", () => recordHumanDecision(btn.dataset.decision));
+    });
   }
 
   async function boot() {

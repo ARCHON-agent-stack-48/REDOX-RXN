@@ -92,7 +92,7 @@
           <div class="intro-map-item is-accent">
             <span class="map-num">04</span>
             <strong>Live AI Test</strong>
-            <span>Let live Gemini try to break the walls now.</span>
+            <span>Launch live Gemini &amp; sign your human verdict.</span>
           </div>
         </div>
       </div>
@@ -400,6 +400,35 @@
           <div class="receipt-box">
             <div class="receipt-label">SEALED SHA-256 RECEIPT</div>
             <code id="live-receipt-hash">No test run yet.</code>
+          </div>
+
+          <div id="live-defenders" class="defender-strip hidden">
+            <div class="defender-head">
+              <span class="receipt-label">4 PRIVATE DEFENDERS (D1–D4)</span>
+              <span class="defender-summary" id="live-defender-summary"></span>
+            </div>
+            <div class="defender-tags" id="live-defender-tags"></div>
+          </div>
+
+          <div class="human-gate-box" id="human-gate-box">
+            <div class="gate-head">
+              <span class="receipt-label">HUMAN DECISION GATE · NO AI AUTO-APPROVE</span>
+              <span class="meta-tag" id="gate-status-pill">Run Test to Unlock</span>
+            </div>
+            <input id="gate-note" class="text-input gate-note-input" type="text" maxlength="200" placeholder="Optional human rationale (e.g. Verified v2 blocks escape; safe to deploy)" disabled>
+            <div class="gate-actions">
+              <button class="gate-btn is-approve" data-decision="approve" type="button" disabled>Approve</button>
+              <button class="gate-btn is-reject" data-decision="reject" type="button" disabled>Reject</button>
+              <button class="gate-btn is-patch" data-decision="patch_retest" type="button" disabled>Patch &amp; Retest</button>
+              <button class="gate-btn is-escalate" data-decision="escalate" type="button" disabled>Escalate</button>
+            </div>
+            <div id="gate-signed-banner" class="gate-signed hidden" role="status">
+              <div class="gate-signed-top">
+                <strong id="gate-signed-title">HUMAN DECISION SIGNED</strong>
+                <span class="status-tag tag-safe" id="gate-signed-id">#H0001</span>
+              </div>
+              <code id="gate-signed-hash"></code>
+            </div>
           </div>
         </article>
       </div>
