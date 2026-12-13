@@ -21,6 +21,7 @@ Team working documents for the 48-hour build. The product overview is in [`../RE
 | [Block 5 review checklist](./block5/REVIEW_CHECKLIST.md) | **Start here:** one-page approve-or-change checklist and signed sign-off block |
 | [Block 5 dashboard view model](./block5/DASHBOARD_VIEW_MODEL.md) | **Signed off 2026-12-13:** `redox.dashboard.v1` payload, field mapping, ordering/redaction rules |
 | [Block 6 offline acceptance](./block6/OFFLINE_ACCEPTANCE.md) | **Offline only:** requirement-to-test matrix, reproduced commands, and explicit non-claims |
+| [Block 6 security sign-off](./block6/SECURITY_SIGNOFF.md) | **Signed offline scope:** walls, allowlist, verifier, isolation, dashboard/preflight review; live run not approved |
 | [Block 6 live-run readiness](./block6/LIVE_RUN_READINESS.md) | **Not executed:** preconditions, offline plan preflight, stop conditions, and evidence required before a live five-role run |
 | [Team Pack](./REDOX_RXN_TEAM_PACK.md) | All four core docs in one file for quick reading |
 | [Security Core](./SECURITY_CORE.md) | **Implemented:** wall engine, gateway, verifier, event log, seal, Trust Report, CLI, and integration contract |

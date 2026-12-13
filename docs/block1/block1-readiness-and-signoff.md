@@ -78,16 +78,27 @@ The following repository artifacts inform this checklist:
 
 ## Known blockers
 
-1. **Security contract:** Canh has not supplied approved wall taxonomy, exact per-wall breach criteria, enforcement mechanism, evidence sources, allowlists, isolation implementation, or emergency-stop thresholds.
+1. **Security contract (offline scope):** Canh signed the wall/evidence,
+   allowlist, isolation, seal, dashboard, and preflight contract in
+   [`../block6/SECURITY_SIGNOFF.md`](../block6/SECURITY_SIGNOFF.md) on
+   2026-12-13. Ishaan's live-integration acknowledgment, the target-host stop
+   drill, and live-run evidence remain open.
 2. **Lifecycle contract:** Retry-versus-reinforcement ordering, reinforced retry semantics, state transitions, pause/resume mappings, terminate behavior, timeout policy, and numeric budgets remain TBD.
 3. **Role contract:** Tested-model and defender providers/models, defender specializations, agreement/quorum rule, collaboration rule, confidence schema, and exact event schema remain TBD.
-4. **Four-wall fixtures:** Awais and Canh have not supplied the approved four scenarios and synthetic fixtures.
+4. **Four-wall fixtures:** The Vault supplies synthetic fixtures for W1–W4 and
+   the 7 attack / 3 benign checks; Awais's formal approval of the live fixture
+   set and any additional scenarios remains open.
 5. **Evidence:** The proof-core implementation and tests are present. The full five-role run, full-product isolation evidence, and independently rerun test result are not established by this documentation package.
 6. **Sign-off record:** The team decision sheet's approval fields are all TBD.
 7. **Proposal status:** The reconciliation proposals contain suggested transition, FIFO, budget, and emergency values, but none is marked approved in local sources.
 8. **Five-role run:** No local invocation record establishes a genuine tested-model call and four genuine defender calls.
 
 ## Handoff questions for Canh
+
+The offline answers to questions 6–13 are consolidated in
+[`../block6/SECURITY_SIGNOFF.md`](../block6/SECURITY_SIGNOFF.md). Questions that
+concern live providers, credentials, numeric limits, and the target-host drill
+remain open until the live-run gates are met.
 
 1. What does `da5059f` establish about the Vault proof core, and which of its behaviors have owner-approved evidence?
 2. What does `scripted-subject-v1` identify: a wall, fixture, test subject, or release tag? Which artifact proves it?

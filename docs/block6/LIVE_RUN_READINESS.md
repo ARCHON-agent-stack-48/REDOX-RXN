@@ -21,8 +21,10 @@ must be honoured during it.
 | L7 | Operator has authority to pause, terminate, and trigger external emergency stop | Owners | Named operator and stop procedure |
 
 **Status (2026-12-13):** L1 is satisfied by the completed sign-off table.
-L2–L7 remain open. Until all of L1–L7 are satisfied, the only supported
-acceptance is [`OFFLINE_ACCEPTANCE.md`](./OFFLINE_ACCEPTANCE.md).
+L2 is signed by Canh in [`SECURITY_SIGNOFF.md`](./SECURITY_SIGNOFF.md);
+Ishaan's live-integration acknowledgment is still pending. L3–L7 remain open.
+Until all of L1–L7 are satisfied, the only supported acceptance is
+[`OFFLINE_ACCEPTANCE.md`](./OFFLINE_ACCEPTANCE.md).
 
 ## 2. Pre-flight checks
 
