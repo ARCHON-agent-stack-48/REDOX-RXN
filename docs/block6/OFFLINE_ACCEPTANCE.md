@@ -77,9 +77,9 @@ defender calls are synthetic.
 | Reviewer | Scope | Status |
 |---|---|---|
 | Ishaan | Queue identity, FIFO order, dashboard view model | Pending; D4 wording clarified |
-| Canh | Verified breach, preservation, repeated weakness | Pending |
-| Sabooha | Attempt counts, archive, dispositions, terminal reasons | Pending |
-| Ishaan + Canh + Sabooha | Queue event contract as a whole | Pending |
+| Canh | Verified breach, preservation, repeated weakness | ✅ Approved 2026-12-13 |
+| Sabooha | Attempt counts, archive, dispositions, terminal reasons | ✅ Approved 2026-12-13 |
+| Ishaan + Canh + Sabooha | Queue event contract as a whole | Partial: Sabooha + Canh approved; Ishaan pending |
 
 See [`../block5/REVIEW_CHECKLIST.md`](../block5/REVIEW_CHECKLIST.md) for the
 one-page decision list.

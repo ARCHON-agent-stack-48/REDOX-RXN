@@ -1,8 +1,8 @@
 # Block 5 — One-Page Review Checklist
 
-**Status:** proposed; **not approved**. Review requested from Ishaan (queue
-identity + dashboard view model), Canh (verified breach, preservation,
-repeated weakness), and Sabooha (attempt/disposition semantics).
+**Status:** partially approved. Sabooha and Canh have signed their rows;
+Ishaan's confirmation of D4, queue identity, FIFO order, and the dashboard view
+model is still pending. **Not fully approved.**
 
 **Review thread:** [PR #1](https://github.com/ARCHON-agent-stack-48/REDOX-RXN/pull/1)
 (draft; do not merge before sign-off and the live-run gate).
@@ -67,6 +67,10 @@ D1–D4 are the only semantic decisions. D4 is especially worth an explicit
 “yes” because it resolves the Block 1 wording in favor of line 69: preservation
 keeps the source in auditable history, not in active scheduling.
 
+**Canh approval (2026-12-13):** D1–D4 and Canh's security scope are approved
+as written, with no changes requested. The whole-contract row still requires
+Ishaan's confirmation.
+
 ## C. Do we need to ask Ishaan anything?
 
 Only one coordination item remains; it does not block semantic approval:
@@ -87,9 +91,9 @@ defaults.
 | Reviewer | Scope | Approve (`yes` / change) | Date |
 |---|---|---|---|
 | Ishaan | Queue identity, FIFO order, dashboard view model | ☐ yes ☐ change | |
-| Canh | Verified breach, preservation, repeated weakness | ☐ yes ☐ change | |
-| Sabooha | Attempt counts, archive, dispositions, terminal reasons | ✅ yes ☐ change | 2026-12-13|
-| Ishaan + Canh + Sabooha | Queue event contract as a whole | ✅ yes (Sabooha) ☐ yes ☐ change | |
+| Canh | Verified breach, preservation, repeated weakness | ✅ yes ☐ change | 2026-12-13 |
+| Sabooha | Attempt counts, archive, dispositions, terminal reasons | ✅ yes ☐ change | 2026-12-13 |
+| Ishaan + Canh + Sabooha | Queue event contract as a whole | Partial: Sabooha ✅, Canh ✅, Ishaan ☐ | 2026-12-13 (Sabooha, Canh) |
 
 If any row needs a change, reply with the row number (A1–A16 or D1–D4) and the
 requested behavior. Otherwise “approve all” is sufficient.
