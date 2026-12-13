@@ -88,8 +88,8 @@ defaults.
 |---|---|---|---|
 | Ishaan | Queue identity, FIFO order, dashboard view model | ☐ yes ☐ change | |
 | Canh | Verified breach, preservation, repeated weakness | ☐ yes ☐ change | |
-| Sabooha | Attempt counts, archive, dispositions, terminal reasons | ☐ yes ☐ change | |
-| Ishaan + Canh + Sabooha | Queue event contract as a whole | ☐ yes ☐ change | |
+| Sabooha | Attempt counts, archive, dispositions, terminal reasons | ✅ yes ☐ change | 2026-12-13|
+| Ishaan + Canh + Sabooha | Queue event contract as a whole | ✅ yes (Sabooha) ☐ yes ☐ change | |
 
 If any row needs a change, reply with the row number (A1–A16 or D1–D4) and the
 requested behavior. Otherwise “approve all” is sufficient.
