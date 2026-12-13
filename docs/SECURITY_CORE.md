@@ -55,8 +55,8 @@ src/redox/
   runner.py      run controller: fixtures, check order, seal, report
   report.py      deterministic Trust Report (Markdown + JSON)
   cli.py         ./redox commands
-tests/           139 tests: walls, scenario, verifier, seal, report, CLI,
-                 isolation, queue, dashboard, and offline lifecycle acceptance
+tests/           147 tests: walls, scenario, verifier, seal, report, CLI,
+                 isolation, queue, dashboard, preflight, and acceptance
 ```
 
 Runtime layout for one run (all generated, `runs/` is gitignored):

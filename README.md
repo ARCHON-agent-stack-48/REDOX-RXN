@@ -437,7 +437,7 @@ working documents under [`docs/`](./docs/):
 | [Block 5 review checklist](./docs/block5/REVIEW_CHECKLIST.md) | **Start here:** one-page approve-or-change checklist and sign-off block |
 | [Block 5 dashboard view model](./docs/block5/DASHBOARD_VIEW_MODEL.md) | **Proposed:** `redox.dashboard.v1` payload, field mapping, ordering/redaction rules; pending Ishaan approval |
 | [Block 6 offline acceptance](./docs/block6/OFFLINE_ACCEPTANCE.md) | **Offline only:** requirement-to-test matrix, reproduced commands, and explicit non-claims |
-| [Block 6 live-run readiness](./docs/block6/LIVE_RUN_READINESS.md) | **Not executed:** preconditions, stop conditions, and evidence required before a live five-role run |
+| [Block 6 live-run readiness](./docs/block6/LIVE_RUN_READINESS.md) | **Not executed:** preconditions, offline plan preflight, stop conditions, and evidence required before a live five-role run |
 | [Block 1 Reply](./docs/BLOCK1_REPLY_EN.md) | Proposed decisions on the Block 1 team decision sheet |
 | [Security Core](./docs/SECURITY_CORE.md) | Implemented wall engine, gateway, verifier, event log, seal, report, CLI, and contracts |
 | [Demo Script](./docs/DEMO_SCRIPT.md) | Capture plan, exact evidence refs, fallback commands, and submission checklist |

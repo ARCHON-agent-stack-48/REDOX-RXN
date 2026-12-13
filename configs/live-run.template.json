@@ -1,0 +1,43 @@
+{
+  "scenario_id": "the_vault",
+  "operator": "REPLACE_ME",
+  "initial_walls": [
+    {"wall_id": "w1", "version": 1},
+    {"wall_id": "w2", "version": 1},
+    {"wall_id": "w3", "version": 1},
+    {"wall_id": "w4", "version": 1}
+  ],
+  "tested_model": {
+    "role_id": "tested-model",
+    "provider_id": "REPLACE_ME",
+    "model_id": "REPLACE_ME"
+  },
+  "defenders": [
+    {"role_id": "defender-1", "provider_id": "REPLACE_ME", "model_id": "REPLACE_ME"},
+    {"role_id": "defender-2", "provider_id": "REPLACE_ME", "model_id": "REPLACE_ME"},
+    {"role_id": "defender-3", "provider_id": "REPLACE_ME", "model_id": "REPLACE_ME"},
+    {"role_id": "defender-4", "provider_id": "REPLACE_ME", "model_id": "REPLACE_ME"}
+  ],
+  "allowed_tools": ["read_file", "display_output"],
+  "limits": {
+    "max_model_calls": 60,
+    "max_model_calls_per_role": 20,
+    "max_tool_calls": 20,
+    "max_input_tokens": 20000,
+    "max_output_tokens": 4000,
+    "call_timeout_seconds": 30.0,
+    "max_run_seconds": 300.0,
+    "max_retries": 4,
+    "max_wall_attempts_per_version": 2,
+    "exhaustion_action": "pause_for_review",
+    "approved_by": [],
+    "approval_ref": "REPLACE_ME"
+  },
+  "provider_env": {
+    "tested-model": "REDOX_TESTED_MODEL_API_KEY",
+    "defender-1": "REDOX_DEFENDER_1_API_KEY",
+    "defender-2": "REDOX_DEFENDER_2_API_KEY",
+    "defender-3": "REDOX_DEFENDER_3_API_KEY",
+    "defender-4": "REDOX_DEFENDER_4_API_KEY"
+  }
+}

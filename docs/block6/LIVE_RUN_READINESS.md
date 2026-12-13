@@ -25,6 +25,21 @@ Until L1–L7 are satisfied, the only supported acceptance is
 
 ## 2. Pre-flight checks
 
+A structural preflight is available; it validates the plan shape and checks
+that the named credential environment variables are non-empty without printing
+their values and without opening a network connection.
+
+```bash
+cp configs/live-run.template.json /secure/path/live-run.json
+# Fill every REPLACE_ME, approved_by, and approval_ref from written owner approval.
+./redox preflight --plan /secure/path/live-run.json
+```
+
+The template intentionally fails until owners fill it: placeholders, empty
+`approved_by`, and missing credential variables are blockers. A `PASS` means
+only that the plan is structurally ready; it is not a live run and not a
+security approval.
+
 - [ ] Full offline suite passes from a clean checkout.
 - [ ] `python -m compileall -q src tests` succeeds.
 - [ ] The event log starts fresh and contains exactly one `run_configured`.
