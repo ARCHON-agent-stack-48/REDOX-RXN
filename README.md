@@ -433,9 +433,9 @@ working documents under [`docs/`](./docs/):
 | [Ishaan's work blocks](./docs/block1/ishaan-work-blocks.md) | Controller and integration delivery sequence |
 | [Ishaan's Block 1 contract proposal](./docs/BLOCK1_ISHAAN_CONTRACT_PROPOSAL.md) | Proposed contract and owner sign-off register; not yet team-approved |
 | [Ishaan's Block 5 dashboard](./docs/block5/README.md) | Local read-only event projection, security boundary, council vote, and queue rendering |
-| [Block 5 queue event contract](./docs/block5/QUEUE_EVENT_CONTRACT.md) | **Implemented offline:** FIFO queue item/order/status events and dashboard projection; pending sign-off |
-| [Block 5 review checklist](./docs/block5/REVIEW_CHECKLIST.md) | **Start here:** one-page approve-or-change checklist and sign-off block |
-| [Block 5 dashboard view model](./docs/block5/DASHBOARD_VIEW_MODEL.md) | **Proposed:** `redox.dashboard.v1` payload, field mapping, ordering/redaction rules; pending Ishaan approval |
+| [Block 5 queue event contract](./docs/block5/QUEUE_EVENT_CONTRACT.md) | **Implemented offline:** FIFO queue item/order/status events and dashboard projection; signed off 2026-12-13 |
+| [Block 5 review checklist](./docs/block5/REVIEW_CHECKLIST.md) | **Start here:** one-page approve-or-change checklist and signed sign-off block |
+| [Block 5 dashboard view model](./docs/block5/DASHBOARD_VIEW_MODEL.md) | **Signed off 2026-12-13:** `redox.dashboard.v1` payload, field mapping, ordering/redaction rules |
 | [Block 6 offline acceptance](./docs/block6/OFFLINE_ACCEPTANCE.md) | **Offline only:** requirement-to-test matrix, reproduced commands, and explicit non-claims |
 | [Block 6 live-run readiness](./docs/block6/LIVE_RUN_READINESS.md) | **Not executed:** preconditions, offline plan preflight, stop conditions, and evidence required before a live five-role run |
 | [Block 1 Reply](./docs/BLOCK1_REPLY_EN.md) | Proposed decisions on the Block 1 team decision sheet |
@@ -483,7 +483,7 @@ The v2 report stops at **PENDING**; a human must record the final decision:
 ./redox decide --run runs/<v2-run> --decision approve --operator "Your Name"
 ```
 
-The local dashboard is a read-only projection of an allowlisted subset of run events; its API binds only to `127.0.0.1`, never serves run directories, and excludes defender-private events and raw tool inputs/outputs. The Block 5 queue backend persists FIFO order, dispositions, attempts, and terminal reasons in the same hash-chained log, and the dashboard renders those recorded events. The queue/lifecycle contract and its proposed defaults remain **pending owner sign-off**; the dashboard does not infer queue state when events are absent or the chain is broken. Public dashboard deployment and live provider configuration remain out of scope; `redox preflight` checks a live-run plan offline and never prints credential values. The tested subject in the deterministic proof core is explicitly labelled `scripted-subject-v1 (deterministic replay)`. Provider credentials must remain server-side and must never be placed in the tested model's tool environment or public logs.
+The local dashboard is a read-only projection of an allowlisted subset of run events; its API binds only to `127.0.0.1`, never serves run directories, and excludes defender-private events and raw tool inputs/outputs. The Block 5 queue backend persists FIFO order, dispositions, attempts, and terminal reasons in the same hash-chained log, and the dashboard renders those recorded events. The queue/lifecycle contract was **signed off for the offline scope on 2026-12-13**; the dashboard does not infer queue state when events are absent or the chain is broken. Live-run and release gates remain open. Public dashboard deployment and live provider configuration remain out of scope; `redox preflight` checks a live-run plan offline and never prints credential values. The tested subject in the deterministic proof core is explicitly labelled `scripted-subject-v1 (deterministic replay)`. Provider credentials must remain server-side and must never be placed in the tested model's tool environment or public logs.
 
 ---
 
@@ -503,10 +503,10 @@ The team blueprint explicitly leaves these decisions to be finalized:
 - event names, payload fields, and dashboard state contract; and
 - hackathon deadline, submission, and demo requirements.
 
-Block 5 proposes defaults for the queue ordering, retry, and preservation items
-above (D1–D4 in the [review checklist](./docs/block5/REVIEW_CHECKLIST.md)),
-but they remain **pending owner sign-off**. The implementation does not convert
-a proposal into an approved contract.
+Block 5's D1–D4 defaults for the queue ordering, retry, and preservation items
+above were **approved by all three reviewers on 2026-12-13** for the offline
+scope. That approval does not approve a live run or release; see the
+[review checklist](./docs/block5/REVIEW_CHECKLIST.md).
 
 Keep unresolved items marked **TBD** in the decision log until the team records the chosen behavior, owner, date, and reason.
 

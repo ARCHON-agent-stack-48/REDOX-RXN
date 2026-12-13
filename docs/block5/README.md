@@ -1,9 +1,10 @@
 # Block 5 — Read-only Dashboard Projection
 
 **Status:** Local dashboard, read API, and queue rendering are implemented for
-recorded event data. The queue event contract and its lifecycle semantics are
-proposed and pending owner sign-off; the dashboard renders only persisted
-queue events and reports queue data unavailable when they are absent.
+recorded event data. The queue event contract and its lifecycle semantics were
+approved for the offline scope by Ishaan, Canh, and Sabooha on 2026-12-13; the
+dashboard renders only persisted queue events and reports queue data
+unavailable when they are absent.
 
 ## Five-agent council vote
 
@@ -51,7 +52,7 @@ termination reasons are omitted; only recognized reason codes are displayed.
 ## Queue rendering
 
 The controller now persists queue-item and queue-order events under the
-proposed `queue.*` contract in
+signed `queue.*` contract in
 [`QUEUE_EVENT_CONTRACT.md`](./QUEUE_EVENT_CONTRACT.md). The dashboard projects
 the latest snapshot with `redox.queue.project_queue_events` and renders:
 
@@ -67,10 +68,10 @@ guessed queue.
 
 ## Current backend gaps
 
-Owner sign-off of the queue/lifecycle contract, `controller_budget_stop` wiring,
-and a genuine five-role live run remain outstanding. The dashboard does not
-render elapsed time, defender activity, progress, or controls that the backend
-has not recorded.
+The offline queue/lifecycle contract is signed; `controller_budget_stop` wiring,
+the live orchestration loop, and a genuine five-role live run remain
+outstanding. The dashboard does not render elapsed time, defender activity,
+progress, or controls that the backend has not recorded.
 
 The five-role provider flow and public dashboard deployment are separate prerequisites.
 

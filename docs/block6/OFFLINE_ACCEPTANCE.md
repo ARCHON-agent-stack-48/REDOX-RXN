@@ -1,8 +1,9 @@
 # Block 6 — Offline Acceptance Record
 
-**Status:** offline acceptance **passed** on `feat/queue-contract`; this is not a
-live-provider run, security review, or owner sign-off. All providers and role
-calls below are local fakes.
+**Status:** offline acceptance **passed** on `feat/queue-contract`; the
+queue/lifecycle/dashboard contract was signed by all three reviewers on
+2026-12-13. This is still not a live-provider run, security review, or release
+approval. All providers and role calls below are local fakes.
 
 **Purpose:** show which Block 6 requirements are covered by executable tests,
 which evidence proves them, and what remains outside the offline boundary.
@@ -64,7 +65,8 @@ defender calls are synthetic.
 
 - No genuine five-role live run has been performed.
 - No provider/model is approved for live use by this record.
-- No human owner has signed the queue/lifecycle contract.
+- The queue/lifecycle/dashboard contract is signed for the offline scope; that
+  signature does not approve a live run or release.
 - The dashboard is not a safety decision or authorization authority.
 - `controller_budget_stop` is a recorded queue terminal reason, but automatic
   budget-stop state selection is not wired; Block 2 says no automatic run-state
@@ -72,14 +74,15 @@ defender calls are synthetic.
 - The live orchestration loop is not attached to the queue API; the acceptance
   test drives the controller explicitly.
 
-## 5. Remaining sign-off
+## 5. Sign-off record
 
 | Reviewer | Scope | Status |
 |---|---|---|
-| Ishaan | Queue identity, FIFO order, dashboard view model | Pending; D4 wording clarified |
+| Ishaan | Queue identity, FIFO order, dashboard view model | ✅ Approved 2026-12-13 |
 | Canh | Verified breach, preservation, repeated weakness | ✅ Approved 2026-12-13 |
 | Sabooha | Attempt counts, archive, dispositions, terminal reasons | ✅ Approved 2026-12-13 |
-| Ishaan + Canh + Sabooha | Queue event contract as a whole | Partial: Sabooha + Canh approved; Ishaan pending |
+| Ishaan + Canh + Sabooha | Queue event contract as a whole | ✅ Approved by all three 2026-12-13 |
 
-See [`../block5/REVIEW_CHECKLIST.md`](../block5/REVIEW_CHECKLIST.md) for the
-one-page decision list.
+The sign-off covers the offline contract only; live-run readiness and release
+remain open. See [`../block5/REVIEW_CHECKLIST.md`](../block5/REVIEW_CHECKLIST.md)
+for the one-page decision list.

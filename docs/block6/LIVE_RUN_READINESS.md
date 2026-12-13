@@ -20,8 +20,9 @@ must be honoured during it.
 | L6 | Scenario and wall set frozen | Owners | Config digest recorded in `run_configured` |
 | L7 | Operator has authority to pause, terminate, and trigger external emergency stop | Owners | Named operator and stop procedure |
 
-Until L1–L7 are satisfied, the only supported acceptance is
-[`OFFLINE_ACCEPTANCE.md`](./OFFLINE_ACCEPTANCE.md).
+**Status (2026-12-13):** L1 is satisfied by the completed sign-off table.
+L2–L7 remain open. Until all of L1–L7 are satisfied, the only supported
+acceptance is [`OFFLINE_ACCEPTANCE.md`](./OFFLINE_ACCEPTANCE.md).
 
 ## 2. Pre-flight checks
 

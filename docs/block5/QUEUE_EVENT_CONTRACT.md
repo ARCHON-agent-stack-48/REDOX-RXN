@@ -1,8 +1,8 @@
-# Block 5 — Queue Event Contract (implementation draft)
+# Block 5 — Queue Event Contract (approved offline)
 
-**Status:** implemented offline in `src/redox/queue.py`; **pending**
-Ishaan/Canh/Sabooha sign-off. This document describes engineering behavior, not
-an approved product contract.
+**Status:** implemented offline in `src/redox/queue.py`; **approved for the
+offline scope** by Ishaan, Canh, and Sabooha on 2026-12-13. This is not a
+live-run or release approval.
 
 **Scope:** the controller-owned FIFO queue that feeds the read-only dashboard.
 The dashboard must be able to reconstruct item order, disposition, attempt
@@ -183,7 +183,7 @@ projection. It consumes the event list, validates every snapshot with the same
 ```
 
 The full dashboard payload (run header, queue, allowlisted timeline, chain
-root) is produced by `redox.dashboard_view.project_dashboard`; its proposed field
+root) is produced by `redox.dashboard_view.project_dashboard`; its approved field
 contract is [`DASHBOARD_VIEW_MODEL.md`](./DASHBOARD_VIEW_MODEL.md).
 
 Dashboard rules:
@@ -213,7 +213,7 @@ Implemented and covered by tests:
 
 Outstanding:
 
-- owner/team sign-off on queue and lifecycle semantics;
+- live-run and release gates, which are outside this contract;
 - controller-budget-stop wiring;
 - attachment of the live orchestration loop to this queue API;
 - a genuine live five-role run (approved providers/credentials required).

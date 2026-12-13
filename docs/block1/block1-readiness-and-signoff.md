@@ -4,7 +4,7 @@
 
 This checklist assesses **contract-lock readiness** for Block 1. It is not an approval, implementation report, or completion certificate.
 
-The contract materials remain working drafts and a blueprint marked for team review. The repository also contains the deterministic Vault proof core, but no team decision log entries are recorded as approved: the `TBD`/`pending approval` fields remain open. Therefore, **Block 1 is not approved or completed**.
+The contract materials remain working drafts for most Block 1 areas. The queue/lifecycle/dashboard contract was signed by Ishaan, Canh, and Sabooha on 2026-12-13 for the offline scope; other `TBD`/`pending approval` fields remain open. Therefore, **Block 1 as a whole is not approved or completed**.
 
 Additional local implementation proposals for lifecycle and role/event contracts are also marked **PROPOSED — NOT TEAM APPROVED**. They are useful for implementation planning, but proposed transition tables, exact event catalogs, numeric limits, and a 3-of-4 defender rule do not convert any proposal into an approval.
 

@@ -1,8 +1,8 @@
-# Block 5 — Dashboard View Model v1 (implementation draft)
+# Block 5 — Dashboard View Model v1 (approved offline)
 
-**Status:** implemented offline in `src/redox/dashboard_view.py`; **proposed**.
-Pending approval by Ishaan (dashboard integration), with Canh/Sabooha sign-off
-on the queue semantics it exposes. This is not an approved interface.
+**Status:** implemented offline in `src/redox/dashboard_view.py`; **approved
+for the offline scope** by Ishaan, Canh, and Sabooha on 2026-12-13. This is not
+a live-run or release approval.
 
 **Scope:** one read-only JSON object that the dashboard can render without
 reading raw event internals or keeping its own lifecycle state. The backend

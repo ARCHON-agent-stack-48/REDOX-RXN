@@ -352,7 +352,7 @@ human still decides.
 | Live five-role run | Ishaan/team: approve provider/model selections and credentials, then execute a controlled run |
 | Defender specializations, confidence vocabulary, and decision rule | Team: approve before assigning meaning or triggering reinforcement |
 | Private-log access control and dashboard filtering | Deployment/dashboard owners: protect the separate defender log and exclude private assessments from public projections |
-| Queue/dashboard contract sign-off | Ishaan/Canh/Sabooha: approve D1–D4 and the event contract in [`block5/REVIEW_CHECKLIST.md`](./block5/REVIEW_CHECKLIST.md) |
+| Queue/dashboard contract sign-off | Signed by Ishaan/Canh/Sabooha on 2026-12-13 for the offline scope in [`block5/REVIEW_CHECKLIST.md`](./block5/REVIEW_CHECKLIST.md); live-run/release gates remain |
 | Dashboard + public URL | Mariam: consume `report.json` + `events.jsonl` via API; never serve the run dir. The local read-only dashboard is implemented; public deployment is not |
 | Demo recording | Awais: use the CLI order below; capture B1 over-block, then A1–A7, then v2 |
 | More scenarios / OWASP breadth | Do not add before the core demo is frozen |

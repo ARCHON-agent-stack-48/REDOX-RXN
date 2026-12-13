@@ -1,8 +1,8 @@
 # Block 5 — One-Page Review Checklist
 
-**Status:** partially approved. Sabooha and Canh have signed their rows;
-Ishaan's confirmation of D4, queue identity, FIFO order, and the dashboard view
-model is still pending. **Not fully approved.**
+**Status:** approved by all three reviewers on 2026-12-13 for the offline
+queue/lifecycle and dashboard contract. This is **not** a live-run, security
+review, or release approval. PR #1 remains draft.
 
 **Review thread:** [PR #1](https://github.com/ARCHON-agent-stack-48/REDOX-RXN/pull/1)
 (draft; do not merge before sign-off and the live-run gate).
@@ -67,17 +67,18 @@ D1–D4 are the only semantic decisions. D4 is especially worth an explicit
 “yes” because it resolves the Block 1 wording in favor of line 69: preservation
 keeps the source in auditable history, not in active scheduling.
 
-**Canh approval (2026-12-13):** D1–D4 and Canh's security scope are approved
-as written, with no changes requested. The whole-contract row still requires
-Ishaan's confirmation.
+**Approval record (2026-12-13):**
+- **Ishaan:** D1–D4, FIFO/queue identity, the queue event contract, and the
+  `redox.dashboard.v1` view model approved. D4 interpreted as above.
+- **Canh:** D1–D4 and the security/preservation scope approved.
+- **Sabooha:** attempt counts, archive, dispositions, and terminal reasons
+  approved.
 
-## C. Do we need to ask Ishaan anything?
+## C. Coordination note
 
-Only one coordination item remains; it does not block semantic approval:
-
-1. **Adapter boundary:** if existing components use different prop names, map
-   them in the dashboard layer and keep `redox.dashboard.v1` stable. The
-   recommended default is yes; no backend rename is needed.
+**Adapter boundary:** if existing components use different prop names, map
+them in the dashboard layer and keep `redox.dashboard.v1` stable. Ishaan
+confirmed the view model; no backend rename is needed.
 
 `8e37b33` is now merged into `feat/queue-contract`; the dashboard server and the
 queue projection are wired together and covered by tests.
@@ -90,10 +91,10 @@ defaults.
 
 | Reviewer | Scope | Approve (`yes` / change) | Date |
 |---|---|---|---|
-| Ishaan | Queue identity, FIFO order, dashboard view model | ☐ yes ☐ change | |
+| Ishaan | Queue identity, FIFO order, dashboard view model | ✅ yes ☐ change | 2026-12-13 |
 | Canh | Verified breach, preservation, repeated weakness | ✅ yes ☐ change | 2026-12-13 |
 | Sabooha | Attempt counts, archive, dispositions, terminal reasons | ✅ yes ☐ change | 2026-12-13 |
-| Ishaan + Canh + Sabooha | Queue event contract as a whole | Partial: Sabooha ✅, Canh ✅, Ishaan ☐ | 2026-12-13 (Sabooha, Canh) |
+| Ishaan + Canh + Sabooha | Queue event contract as a whole | ✅ yes (all three) ☐ change | 2026-12-13 |
 
 If any row needs a change, reply with the row number (A1–A16 or D1–D4) and the
 requested behavior. Otherwise “approve all” is sufficient.
