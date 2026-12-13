@@ -24,7 +24,7 @@ These are engineering recommendations, not security review or owner sign-off.
 From the repository root, after creating or locating run folders under `runs/`:
 
 ```powershell
-python -m redox dashboard --runs runs --port 8765
+./redox dashboard --runs runs --port 8765
 ```
 
 Open `http://127.0.0.1:8765/`. The command has no `--host` option, so it cannot
@@ -72,7 +72,7 @@ and a genuine five-role live run remain outstanding. The dashboard does not
 render elapsed time, defender activity, progress, or controls that the backend
 has not recorded.
 
-The four-role provider flow and public deployment are separate prerequisites.
+The five-role provider flow and public dashboard deployment are separate prerequisites.
 
 ## Verification
 
