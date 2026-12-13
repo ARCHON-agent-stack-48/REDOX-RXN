@@ -14,7 +14,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
-from .config import RoleConfig, RunConfiguration, RunLimits, WallConfig
+from .config import (
+    RoleConfig,
+    RunConfiguration,
+    RunConfigurationError,
+    RunLimits,
+    WallConfig,
+)
 
 _PLACEHOLDER_MARKERS = ("REPLACE_ME", "CHANGEME", "YOUR_", "TBD")
 _LIMIT_FIELDS = (
@@ -193,6 +199,8 @@ def check_plan(
     try:
         plan = load_plan(path)
     except PreflightError as exc:
+        return PreflightResult(plan=None, issues=(str(exc),))
+    except RunConfigurationError as exc:
         return PreflightResult(plan=None, issues=(str(exc),))
     except ValueError as exc:
         return PreflightResult(plan=None, issues=(f"invalid run configuration: {exc}",))
