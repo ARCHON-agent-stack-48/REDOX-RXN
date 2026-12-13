@@ -1,6 +1,7 @@
 """REDOX RXN command line.
 
     ./redox dashboard --runs runs
+    ./redox preflight --plan configs/live-run.json
     ./redox demo                       # v1 -> v2 comparison (deterministic)
     ./redox run --walls 1 --out runs/x
     ./redox decide --run runs/x --decision approve --operator "Canh"
