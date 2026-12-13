@@ -59,7 +59,8 @@ The workflow checks those records and candidate lineage, but it does not
 cryptographically authenticate the gate actor/approver or independently prove
 that a preservation check is semantically correct. The preservation checker
 must be an independently reviewed, trusted component. Queue execution and
-subsequent reinforced-wall retest are not implemented here.
+subsequent reinforced-wall retest were outside Block 4; Block 5 now supplies the
+queue, and the Block 6 offline acceptance test covers append → retest → archive.
 
 ## Decisions still pending
 
