@@ -9,6 +9,19 @@ from .config import (
     WallConfig,
 )
 from .controller import RunController, RunState
+from .dashboard_view import (
+    DASHBOARD_SCHEMA_VERSION,
+    DashboardProjectionError,
+    project_dashboard,
+)
+from .queue import (
+    Disposition,
+    QueueAttemptResult,
+    QueueError,
+    QueueItem,
+    QueueLedger,
+    project_queue_events,
+)
 from .actions import ModelAction, ModelActionError, invoke_tested_action
 from .defenders import DefenderCoordinator, DefenderCycleResult
 from .invocations import (
@@ -45,6 +58,15 @@ __all__ = [
     "BudgetExceeded",
     "RunController",
     "RunState",
+    "QueueLedger",
+    "QueueItem",
+    "QueueError",
+    "QueueAttemptResult",
+    "Disposition",
+    "project_queue_events",
+    "DASHBOARD_SCHEMA_VERSION",
+    "DashboardProjectionError",
+    "project_dashboard",
     "ChatMessage",
     "ProviderResponse",
     "ProviderError",

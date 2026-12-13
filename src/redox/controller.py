@@ -11,6 +11,14 @@ from typing import Generator, Iterable
 from .budget import BudgetLedger
 from .config import RunConfiguration
 from .eventlog import EventLog, read_events, verify_chain
+from .queue import (
+    Disposition,
+    QueueAttemptResult,
+    QueueError,
+    QueueItem,
+    QueueLedger,
+    normalize_verdict,
+)
 
 
 class RunState(str, Enum):
@@ -102,6 +110,7 @@ class RunController:
         self._pause_reason: str | None = None
         self._restore_or_initialize()
         self.budgets = BudgetLedger(configuration, self.event_log, lock=self._lock)
+        self.queue = QueueLedger(configuration, self.event_log, lock=self._lock)
 
     @property
     def state(self) -> RunState:
@@ -225,6 +234,41 @@ class RunController:
                 config_digest=self.configuration.digest,
             )
 
+    def next_queue_item(self, *, actor: str = "controller") -> QueueItem | None:
+        """Mark and return the first queued wall version for testing."""
+        with self._lock:
+            if self._state is not RunState.RUNNING:
+                raise InvalidTransition(
+                    "queue scheduling is allowed only while the run is running"
+                )
+            return self.queue.next_queued(actor=actor)
+
+    def record_queue_attempt(
+        self,
+        *,
+        queue_item_id: str,
+        verdict: str,
+        verdict_ref: str,
+        attempt_id: str,
+        weakness_id: str | None = None,
+    ) -> QueueAttemptResult:
+        """Apply the deterministic attempt rule to the item under test."""
+        with self._lock:
+            if self._state is not RunState.RUNNING:
+                raise InvalidTransition(
+                    "queue attempts are allowed only while the run is running"
+                )
+            return self.queue.record_attempt(
+                queue_item_id,
+                verdict=verdict,
+                verdict_ref=verdict_ref,
+                attempt_id=attempt_id,
+                weakness_id=weakness_id,
+            )
+
+    def queue_snapshot(self) -> dict[str, object]:
+        return self.queue.snapshot()
+
     @contextmanager
     def execution_guard(self, role_id: str) -> Generator[None, None, None]:
         """Hold state stable while an authorized model role executes."""
@@ -341,6 +385,22 @@ class RunController:
         ):
             raise ControllerError("reinforcement gate event is not an accepted decision")
         with self._lock:
+            wall = event.get("wall")
+            targeted_weakness = (
+                wall.get("targeted_weakness")
+                if isinstance(wall, dict)
+                else None
+            )
+            try:
+                self.queue.link_reinforcement(
+                    wall_id=event.get("wall_id"),
+                    source_version=event.get("source_version"),
+                    wall_version=event.get("wall_version"),
+                    appended_ref=appended_event_ref,
+                    targeted_weakness=targeted_weakness,
+                )
+            except (QueueError, ValueError) as exc:
+                raise ControllerError(f"queue update failed: {exc}") from exc
             self._record_transition(
                 RunState.RUNNING,
                 actor=actor,
@@ -394,6 +454,7 @@ class RunController:
         with self._lock:
             if self._state is not RunState.PAUSED or self._resume_state is None:
                 raise InvalidTransition(f"cannot resume a run in {self._state.value}")
+            resolved_item: QueueItem | None = None
             if self._pause_reason != "human":
                 if disposition_ref is None:
                     raise ControllerError("review-paused runs require a recorded disposition")
@@ -414,6 +475,39 @@ class RunController:
                         raise ControllerError(
                             "needs-review resume requires a new conclusive verifier result"
                         )
+                    review_items = [
+                        item
+                        for item in self.queue.active_items()
+                        if item.disposition is Disposition.NEEDS_REVIEW
+                    ]
+                    if len(review_items) > 1:
+                        raise ControllerError(
+                            "multiple needs-review queue items require separate resolution"
+                        )
+                    if review_items:
+                        item = review_items[0]
+                        verdict_value = disposition.get(
+                            "verdict", disposition.get("result")
+                        )
+                        try:
+                            verdict = normalize_verdict(verdict_value)
+                        except ValueError as exc:
+                            raise ControllerError(
+                                "needs-review resume requires a recognized verdict"
+                            ) from exc
+                        try:
+                            result = self.queue.resolve_review(
+                                item.queue_item_id,
+                                verdict=verdict,
+                                verdict_ref=disposition_ref,
+                                actor=actor,
+                                weakness_id=disposition.get("weakness_id"),
+                            )
+                        except (QueueError, ValueError) as exc:
+                            raise ControllerError(
+                                f"queue review resolution failed: {exc}"
+                            ) from exc
+                        resolved_item = result.item
                 elif (
                     disposition.get("type") != "defender_disagreement_resolved"
                     or disposition.get("resolution") != "resolved"
@@ -422,29 +516,40 @@ class RunController:
                         "disagreement resume requires a recorded resolution"
                     )
             target = self._resume_state
+            details = {"disposition_ref": disposition_ref}
+            if resolved_item is not None:
+                details["queue_item_id"] = resolved_item.queue_item_id
+                details["queue_disposition"] = resolved_item.disposition.value
             self._record_transition(
                 target,
                 actor=actor,
                 reason="resume",
-                disposition_ref=disposition_ref,
+                **details,
             )
             return target
 
-    def complete(self, *, actor: str, active_queue_count: int) -> None:
-        if (
+    def complete(self, *, actor: str, active_queue_count: int | None = None) -> None:
+        if active_queue_count is not None and (
             not isinstance(active_queue_count, int)
             or isinstance(active_queue_count, bool)
             or active_queue_count < 0
         ):
             raise ValueError("active_queue_count must be a non-negative integer")
-        if active_queue_count != 0:
-            raise ControllerError("a run cannot complete while queue entries remain")
         with self._lock:
+            actual = self.queue.active_count
+            if active_queue_count is not None and active_queue_count != actual:
+                raise ControllerError(
+                    "a run cannot complete while queue entries remain"
+                )
+            if actual != 0:
+                raise ControllerError(
+                    "a run cannot complete while queue entries remain"
+                )
             self._record_transition(
                 RunState.COMPLETED,
                 actor=actor,
                 reason="queue_empty",
-                active_queue_count=active_queue_count,
+                active_queue_count=actual,
             )
 
     def terminate(
@@ -459,6 +564,14 @@ class RunController:
                 if checkpoint_ref is None:
                     raise ControllerError("active-run termination requires a safe checkpoint")
                 self._validate_safe_checkpoint(checkpoint_ref)
+            if self._state not in {
+                RunState.COMPLETED,
+                RunState.TERMINATED,
+                RunState.EMERGENCY_STOPPED,
+            } and self.queue.active_count:
+                self.queue.cancel_pending(
+                    reason="cancelled_by_termination", actor=actor
+                )
             self._record_transition(
                 RunState.TERMINATED,
                 actor=actor,
@@ -492,6 +605,10 @@ class RunController:
         if shutdown.get("environment_terminated") is not True:
             raise ControllerError("external shutdown evidence must confirm environment termination")
         with self._lock:
+            if self.queue.active_count:
+                self.queue.cancel_pending(
+                    reason="emergency_stop_cancellation", actor=controller_id
+                )
             self._record_transition(
                 RunState.EMERGENCY_STOPPED,
                 actor=controller_id,

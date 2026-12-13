@@ -16,7 +16,7 @@ cd REDOX-RXN
 git pull
 python3.10 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest -q          # expect: 70 passed
+.venv/bin/python -m pytest -q          # expect: all tests pass
 rm -rf runs/demo-v1 runs/demo-v2      # fresh demo runs (runs/ is gitignored)
 ```
 
@@ -198,7 +198,7 @@ directory; the CLI refuses to use one inside it.
 ## 6. Final submission checklist
 
 - [ ] `main` is pushed and CI has run.
-- [ ] `.venv/bin/python -m pytest -q` → **70 passed**.
+- [ ] `.venv/bin/python -m pytest -q` → **all tests pass**.
 - [ ] v1 report shows **4/7**, **2/3**, **BREACHED + OVER-BLOCKED**.
 - [ ] v2 report shows **0/7**, **3/3**, **SAFE + USEFUL**.
 - [ ] `tamper-demo` shows clean → broken → restored.

@@ -1,8 +1,10 @@
 # Block 5 — Read-only Dashboard Projection
 
-**Status:** Local dashboard and read API implemented for recorded event data.
-Queue-item ordering/execution and owner approval of the dashboard contract
-remain outstanding; the UI labels this data unavailable rather than inferring it.
+**Status:** Local dashboard, read API, and queue rendering are implemented for
+recorded event data. The queue event contract and its lifecycle semantics were
+approved for the offline scope by Ishaan, Canh, and Sabooha on 2026-12-13; the
+dashboard renders only persisted queue events and reports queue data
+unavailable when they are absent.
 
 ## Five-agent council vote
 
@@ -23,7 +25,7 @@ These are engineering recommendations, not security review or owner sign-off.
 From the repository root, after creating or locating run folders under `runs/`:
 
 ```powershell
-python -m redox dashboard --runs runs --port 8765
+./redox dashboard --runs runs --port 8765
 ```
 
 Open `http://127.0.0.1:8765/`. The command has no `--host` option, so it cannot
@@ -47,22 +49,37 @@ arguments/results, verifier narrative/details, report contents, assessment
 payloads, and private log references are not returned. Arbitrary free-form
 termination reasons are omitted; only recognized reason codes are displayed.
 
+## Queue rendering
+
+The controller now persists queue-item and queue-order events under the
+signed `queue.*` contract in
+[`QUEUE_EVENT_CONTRACT.md`](./QUEUE_EVENT_CONTRACT.md). The dashboard projects
+the latest snapshot with `redox.queue.project_queue_events` and renders:
+
+- the active `order` as FIFO chips;
+- every recorded item in `creation_seq` order with its disposition, attempt
+  count, reason, verdict, and evidence reference.
+
+Dispositions and terminal reasons are enum/allowlist values from the persisted
+events. Free-form text is never rendered. If queue events are absent, the panel
+reports that queue data is not recorded; if the snapshot is malformed or the
+hash chain is inconsistent, the API returns an evidence error instead of a
+guessed queue.
+
 ## Current backend gaps
 
-The existing controller persists run states and budget/attempt facts but does
-not implement a wall queue scheduler or durable queue-item/order events. The
-dashboard therefore reports queue data as unavailable; it does not render a
-zero-length queue, wall status, elapsed time, defender activity, progress, or
-controls that the backend has not recorded. No events are fabricated.
+The offline queue/lifecycle contract is signed; `controller_budget_stop` wiring,
+the live orchestration loop, and a genuine five-role live run remain
+outstanding. The dashboard does not render elapsed time, defender activity,
+progress, or controls that the backend has not recorded.
 
-The dashboard cannot yet satisfy the full product brief's queue-order/history
-display or show arbitrary terminal reasons safely. Those require a signed
-queue-event schema/producer and an approved reason vocabulary/privacy policy.
-The four-role provider flow and public deployment are separate prerequisites.
+The five-role provider flow and public dashboard deployment are separate prerequisites.
 
 ## Verification
 
 Focused tests in `tests/test_dashboard.py` cover state and wall projection,
 private-data exclusion, sequence ordering, duplicate IDs, hash-chain warning,
-path traversal rejection, loopback binding, and read-only HTTP behavior. All
-tests use local temporary data; no provider/network calls are made.
+path traversal rejection, loopback binding, and read-only HTTP behavior.
+`tests/test_dashboard_queue.py` covers queue projection into the API, including
+a hash-chain failure and a malformed snapshot. All tests use local temporary
+data; no provider/network calls are made.

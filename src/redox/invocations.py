@@ -277,6 +277,34 @@ class ModelInvocationService:
                     exc.code,
                     timed_out=exc.timed_out,
                 ) from exc
+            except Exception as exc:
+                # An adapter bug must not leak the token reservation or raw
+                # exception text into the evidence log.
+                elapsed = time.monotonic() - started
+                usage = self.budgets.complete_model_call(
+                    reservation,
+                    input_tokens=None,
+                    output_tokens=None,
+                    elapsed_seconds=elapsed,
+                    status="failed",
+                )
+                self.event_log.append(
+                    "controller",
+                    "model.invocation.completed",
+                    invocation_id=invocation_id,
+                    call_id=reservation.call_id,
+                    role_id=role.role_id,
+                    status="failed",
+                    error_code="adapter_error",
+                    elapsed_seconds=usage.elapsed_seconds,
+                    usage_complete=usage.usage_complete,
+                    completed_at=utc_now(),
+                )
+                raise InvocationFailed(
+                    invocation_id,
+                    reservation.call_id,
+                    "adapter_error",
+                ) from exc
 
             elapsed = time.monotonic() - started
             try:

@@ -55,7 +55,8 @@ src/redox/
   runner.py      run controller: fixtures, check order, seal, report
   report.py      deterministic Trust Report (Markdown + JSON)
   cli.py         ./redox commands
-tests/           70 tests: walls, scenario, verifier, seal, report, CLI, isolation
+tests/           147 tests: walls, scenario, verifier, seal, report, CLI,
+                 isolation, queue, dashboard, preflight, and acceptance
 ```
 
 Runtime layout for one run (all generated, `runs/` is gitignored):
@@ -351,7 +352,9 @@ human still decides.
 | Live five-role run | Ishaan/team: approve provider/model selections and credentials, then execute a controlled run |
 | Defender specializations, confidence vocabulary, and decision rule | Team: approve before assigning meaning or triggering reinforcement |
 | Private-log access control and dashboard filtering | Deployment/dashboard owners: protect the separate defender log and exclude private assessments from public projections |
-| Dashboard + public URL | Mariam: consume `report.json` + `events.jsonl` via API; never serve the run dir |
+| Queue/dashboard contract sign-off | Signed by Ishaan/Canh/Sabooha on 2026-12-13 for the offline scope in [`block5/REVIEW_CHECKLIST.md`](./block5/REVIEW_CHECKLIST.md); live-run/release gates remain |
+| Security contract sign-off | Canh: signed walls, allowlist, verifier/evidence, isolation, seal, and dashboard/preflight review in [`block6/SECURITY_SIGNOFF.md`](./block6/SECURITY_SIGNOFF.md); live integration and target-host stop drill remain |
+| Dashboard + public URL | Mariam: consume `report.json` + `events.jsonl` via API; never serve the run dir. The local read-only dashboard is implemented; public deployment is not |
 | Demo recording | Awais: use the CLI order below; capture B1 over-block, then A1–A7, then v2 |
 | More scenarios / OWASP breadth | Do not add before the core demo is frozen |
 

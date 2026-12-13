@@ -1,6 +1,7 @@
 """REDOX RXN command line.
 
     ./redox dashboard --runs runs
+    ./redox preflight --plan configs/live-run.json
     ./redox demo                       # v1 -> v2 comparison (deterministic)
     ./redox run --walls 1 --out runs/x
     ./redox decide --run runs/x --decision approve --operator "Canh"
@@ -21,6 +22,7 @@ from typing import Any
 from .canon import utc_now
 from .dashboard import serve_dashboard
 from .eventlog import read_events
+from .preflight import check_plan
 from .report import SealError, build_report
 from .runner import append_decision, run_vault
 from .seal import KEY_ENV, ensure_key_outside_run, verify_seal
@@ -282,6 +284,21 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_preflight(args: argparse.Namespace) -> int:
+    result = check_plan(args.plan, check_env=not args.skip_env)
+    if result.ok:
+        print(
+            "PASS: live-run plan is structurally valid"
+            + ("" if args.skip_env else " and credential variables are present")
+        )
+        print("This is a readiness check, not a live run or security approval.")
+        return 0
+    print("FAIL: live-run preflight found blockers:", file=sys.stderr)
+    for issue in result.issues:
+        print(f"  - {issue}", file=sys.stderr)
+    return 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="redox",
@@ -301,6 +318,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--port", type=int, default=8765, help="loopback HTTP port (default: 8765)"
     )
     dashboard.set_defaults(func=cmd_dashboard)
+
+    preflight = sub.add_parser(
+        "preflight",
+        help="validate a live-run plan without calling any provider",
+    )
+    preflight.add_argument("--plan", required=True, help="path to the live-run JSON plan")
+    preflight.add_argument(
+        "--skip-env",
+        action="store_true",
+        help="skip credential-variable presence checks",
+    )
+    preflight.set_defaults(func=cmd_preflight)
 
     run = sub.add_parser("run", help="run one Vault wall set")
     run.add_argument("--walls", type=int, choices=(1, 2), required=True)

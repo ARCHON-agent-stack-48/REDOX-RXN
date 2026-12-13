@@ -1,8 +1,8 @@
 # REDOX Block 1 — Council Queue and Lifecycle Recommendation
 
-**Status:** Council draft, not approval and not implementation.
+**Status:** Council draft. The D1–D4 queue/lifecycle decisions were approved for the offline scope by Ishaan, Canh, and Sabooha on 2026-12-13 in the [Block 5 review checklist](../block5/REVIEW_CHECKLIST.md). Other details remain proposals; live-run and release gates remain open.
 **Scope:** Queue, wall-version attempts, pause states, needs-review, and repeat-breach handling.
-**Authority:** The controller is authoritative. The independent verifier supplies breach/no-breach/needs-review evidence. This draft does not claim that Ishaan, Canh, or Sabooha has approved the proposed choices.
+**Authority:** The controller is authoritative. The independent verifier supplies breach/no-breach/needs-review evidence. The signed checklist, not this council draft, is the approval record.
 **Draft basis:** The accessible Block 1 drafts were reviewed, especially `block1-run-lifecycle.md`, `block1-lifecycle-proposal.md`, and `block1-team-decision-sheet.md`.
 
 ## 1. Blueprint-fixed rules

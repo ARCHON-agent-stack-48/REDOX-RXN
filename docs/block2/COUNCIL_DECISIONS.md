@@ -42,7 +42,7 @@ approval. No agent changed project files.
 | Human pause | Requires an existing safe-checkpoint event, records all five affected role IDs, saves the exact active state | Checkpoint is a caller precondition; this code cannot interrupt in-flight work |
 | Resume | Restores the saved state; a review pause requires an event-backed disposition | Proposed; exact disposition policy remains open |
 | Reinforcement | Entering requires evidence references; returning to `running` requires a recorded `reinforcement_appended` event | Does not create or validate the reinforced wall/queue entry |
-| Completion | Requires the caller's active-queue count to be zero | Queue is not implemented in Block 2 |
+| Completion | Requires the caller's active-queue count to be zero | Queue was not implemented in Block 2; the Block 5 queue now owns this count |
 | Termination | Irreversible terminal state; active work requires a checkpoint reference | Safe-stop execution itself remains an integration responsibility |
 | Emergency stop | Requires evidence refs and a recorded completed external shutdown event | Trigger thresholds and independent shutdown implementation remain Canh's responsibility |
 | Limits | Explicit values and approval reference required; no numeric defaults | Approval metadata presence is validated, not cryptographically authenticated |
@@ -55,6 +55,11 @@ Block 2 does not implement the wall queue, provider/model calls, tool execution,
 defender orchestration, verifier integration, reinforcement lifecycle, or
 external emergency-control operation. These must be connected by later blocks
 without presenting this foundation as a complete five-role product.
+
+**Current status:** later blocks now provide the model/defender integration
+(Block 3), reinforcement lifecycle (Block 4), queue and dashboard (Block 5), and
+offline acceptance (Block 6). This block record remains a scope statement; it is
+not a claim that the whole product is live or approved.
 
 ## Required human decisions before live use
 

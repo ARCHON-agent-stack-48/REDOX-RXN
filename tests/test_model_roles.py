@@ -186,6 +186,36 @@ def test_provider_failure_is_recorded_and_reservation_is_charged(tmp_path):
     assert completion["error_code"] == "transport_timeout"
 
 
+def test_unexpected_adapter_exception_still_completes_the_reservation(tmp_path):
+    class BrokenAdapter:
+        def complete(self, *args, **kwargs):
+            raise ValueError("raw adapter text must never reach the log")
+
+    _, log, controller, _, service = _service(tmp_path, BrokenAdapter())
+    with pytest.raises(InvocationFailed) as error:
+        service.invoke(
+            "tested-model",
+            system_prompt="system",
+            user_prompt="user",
+            input_tokens_reserved=40,
+            output_tokens_reserved=15,
+        )
+
+    assert error.value.code == "adapter_error"
+    snapshot = controller.budgets.snapshot
+    assert snapshot.model_calls == 1
+    assert snapshot.pending_model_calls == 0
+    assert snapshot.input_tokens == 40
+    assert snapshot.output_tokens == 15
+    events = read_events(log.path)
+    assert any(
+        event["type"] == "model.invocation.completed"
+        and event.get("error_code") == "adapter_error"
+        for event in events
+    )
+    assert "raw adapter text" not in log.path.read_text(encoding="utf-8")
+
+
 def test_tested_model_action_runs_once_through_gateway_only(tmp_path):
     action_text = json.dumps(
         {

@@ -34,6 +34,67 @@ function renderRuns(runs) {
   }
 }
 
+function renderQueue(queue) {
+  const statusNode = document.querySelector("#queue-status");
+  const countNode = document.querySelector("#queue-count");
+  const orderNode = document.querySelector("#queue-order");
+  const itemsNode = document.querySelector("#queue-items");
+  orderNode.replaceChildren();
+  itemsNode.replaceChildren();
+
+  if (!queue.recorded) {
+    statusNode.textContent = queue.reason;
+    countNode.textContent = "NOT RECORDED";
+    return;
+  }
+
+  statusNode.textContent =
+    `${queue.active_count} active of ${queue.items.length} recorded items. ` +
+    "Order and dispositions are read from the latest persisted queue event.";
+  countNode.textContent = `${queue.active_count} ACTIVE / ${queue.items.length} ITEMS`;
+
+  const byId = new Map(queue.items.map(item => [item.queue_item_id, item]));
+  if (!queue.order.length) {
+    orderNode.textContent = "Active queue is empty.";
+  }
+  for (const itemId of queue.order) {
+    const item = byId.get(itemId);
+    const chip = document.createElement("span");
+    chip.className = "queue-chip";
+    chip.textContent = itemId;
+    if (item) {
+      chip.title = `${item.wall_id} v${item.wall_version} / ${item.disposition}`;
+    }
+    orderNode.append(chip);
+  }
+
+  const sorted = [...queue.items].sort(
+    (left, right) => left.creation_seq - right.creation_seq,
+  );
+  for (const item of sorted) {
+    const row = document.createElement("article");
+    row.className = "queue-item";
+    if (queue.order.includes(item.queue_item_id)) row.classList.add("active");
+
+    const heading = document.createElement("strong");
+    heading.textContent =
+      `${item.queue_item_id} / ${item.wall_id} v${item.wall_version}`;
+    const meta = document.createElement("small");
+    const parts = [
+      `disposition: ${item.disposition}`,
+      `attempts: ${item.attempt_count}/${item.attempt_limit}`,
+      `created: seq ${item.creation_seq}`,
+    ];
+    if (item.last_verdict) parts.push(`last verdict: ${item.last_verdict}`);
+    if (item.last_verdict_ref) parts.push(`evidence: ${item.last_verdict_ref}`);
+    if (item.reason) parts.push(`reason: ${item.reason}`);
+    if (item.source_version) parts.push(`source v${item.source_version}`);
+    meta.textContent = parts.join(" · ");
+    row.append(heading, meta);
+    itemsNode.append(row);
+  }
+}
+
 function renderRun(run) {
   document.querySelector("#run-id").textContent = text(run.run_id);
   document.querySelector("#state").textContent = text(run.state);
@@ -58,9 +119,7 @@ function renderRun(run) {
     }
   }
 
-  document.querySelector("#queue-status").textContent = run.queue.recorded
-    ? "Queue events are recorded; no queue-item projection is configured."
-    : run.queue.reason;
+  renderQueue(run.queue);
   document.querySelector("#event-count").textContent =
     `${run.events.length} PROJECTED EVENTS`;
 
@@ -117,7 +176,7 @@ async function loadRun(key) {
     renderRuns(knownRuns);
     showNotice(
       run.integrity.hash_chain_consistent
-        ? "Showing recorded events in backend sequence order. Queue state is not inferred."
+        ? "Showing recorded events in backend sequence order. Queue state is projected from persisted queue events."
         : "Warning: the event hash chain is inconsistent; displayed records must not be trusted.",
       run.integrity.hash_chain_consistent ? "" : "warning",
     );

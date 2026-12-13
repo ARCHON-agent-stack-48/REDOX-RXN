@@ -40,8 +40,10 @@
             <div id="walls" class="wall-list"><span class="muted">No wall snapshot recorded.</span></div>
           </section>
           <section class="panel queue">
-            <div class="section-heading"><span>04 / QUEUE</span><span>BACKEND-OWNED</span></div>
+            <div class="section-heading"><span>04 / QUEUE</span><span id="queue-count">NOT RECORDED</span></div>
             <p id="queue-status" class="muted">Queue data is not available.</p>
+            <div id="queue-order" class="queue-order" aria-live="polite"></div>
+            <div id="queue-items" class="queue-items"></div>
           </section>
           <section class="panel feed">
             <div class="section-heading"><span>05 / EVENT FEED</span><span id="event-count">0 EVENTS</span></div>
@@ -49,7 +51,7 @@
           </section>
         </section>
       </section>
-      <footer>Dashboard data is not an authorization or safety decision. Queue execution and queue-item events are not implemented in the current backend.</footer>
+      <footer>Dashboard data is not an authorization or safety decision. Queue items are rendered only from recorded queue events; older runs without them report queue data as unavailable.</footer>
     </main>
   </body>
 </html>
