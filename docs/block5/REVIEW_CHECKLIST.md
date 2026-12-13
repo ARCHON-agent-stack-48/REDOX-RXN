@@ -4,6 +4,9 @@
 identity + dashboard view model), Canh (verified breach, preservation,
 repeated weakness), and Sabooha (attempt/disposition semantics).
 
+**Review thread:** [PR #1](https://github.com/ARCHON-agent-stack-48/REDOX-RXN/pull/1)
+(draft; do not merge before sign-off and the live-run gate).
+
 **Purpose:** make the review a read-and-approve decision. Every implemented
 rule below already has an event and a test. The recommendations are defaults;
 a reviewer can approve all or point to one row to change.
