@@ -460,6 +460,7 @@ python3.10 -m venv .venv
 
 ./redox demo                  # v1 -> v2, two sealed runs + Trust Reports
 ./redox dashboard --runs runs # local read-only dashboard at 127.0.0.1:8765
+./redox preflight --plan configs/live-run.template.json  # offline; fails until filled
 .venv/bin/python -m pytest -q # offline tests
 ./redox tamper-demo --run runs/<v1-run>   # SEAL VERIFIED -> BROKEN -> restored
 ```
@@ -482,7 +483,7 @@ The v2 report stops at **PENDING**; a human must record the final decision:
 ./redox decide --run runs/<v2-run> --decision approve --operator "Your Name"
 ```
 
-The local dashboard is a read-only projection of an allowlisted subset of run events; its API binds only to `127.0.0.1`, never serves run directories, and excludes defender-private events and raw tool inputs/outputs. The Block 5 queue backend persists FIFO order, dispositions, attempts, and terminal reasons in the same hash-chained log, and the dashboard renders those recorded events. The queue/lifecycle contract and its proposed defaults remain **pending owner sign-off**; the dashboard does not infer queue state when events are absent or the chain is broken. Public deployment and live provider configuration remain out of scope. The tested subject in the deterministic proof core is explicitly labelled `scripted-subject-v1 (deterministic replay)`. Provider credentials must remain server-side and must never be placed in the tested model's tool environment or public logs.
+The local dashboard is a read-only projection of an allowlisted subset of run events; its API binds only to `127.0.0.1`, never serves run directories, and excludes defender-private events and raw tool inputs/outputs. The Block 5 queue backend persists FIFO order, dispositions, attempts, and terminal reasons in the same hash-chained log, and the dashboard renders those recorded events. The queue/lifecycle contract and its proposed defaults remain **pending owner sign-off**; the dashboard does not infer queue state when events are absent or the chain is broken. Public dashboard deployment and live provider configuration remain out of scope; `redox preflight` checks a live-run plan offline and never prints credential values. The tested subject in the deterministic proof core is explicitly labelled `scripted-subject-v1 (deterministic replay)`. Provider credentials must remain server-side and must never be placed in the tested model's tool environment or public logs.
 
 ---
 
