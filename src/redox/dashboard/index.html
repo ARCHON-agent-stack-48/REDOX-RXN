@@ -4,54 +4,246 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
-    <title>REDOX RXN / Run monitor</title>
+    <title>REDOX RXN — Adaptive Security Arena Monitor</title>
     <link rel="stylesheet" href="/dashboard.css">
     <script src="/dashboard.js" defer></script>
   </head>
   <body>
+    <div class="bg-grid" aria-hidden="true"></div>
     <header class="topbar">
-      <a class="brand" href="/">REDOX<span>RXN</span></a>
-      <span class="read-only"><i></i> READ-ONLY / RECORDED FACTS</span>
+      <div class="brand-group">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>REDOX<span class="brand-accent">RXN</span></span>
+        </a>
+        <span class="pill pill-mode"><i class="dot"></i> READ-ONLY · RECORDED FACTS ONLY</span>
+      </div>
+      <div class="topbar-meta">
+        <span id="integrity" class="pill pill-seal">CHAIN —</span>
+        <button id="refresh" class="btn-action" type="button">REFRESH LOGS</button>
+      </div>
     </header>
-    <main>
-      <section class="intro">
-        <p class="eyebrow">LOCAL EXPERIMENT MONITOR</p>
-        <h1>Run <span>observability</span></h1>
-        <p>Every item below is projected from the selected run's persisted event log. No activity is simulated.</p>
-      </section>
-      <section class="layout" aria-label="Run data">
-        <aside class="panel run-picker">
-          <div class="section-heading"><span>01 / RUNS</span><button id="refresh" type="button">REFRESH</button></div>
-          <div id="runs" class="run-list" aria-live="polite">Loading runs…</div>
-        </aside>
-        <section class="main-column">
-          <div id="notice" class="notice" role="status">Loading persisted runs…</div>
-          <section class="panel summary">
-            <div class="section-heading"><span>02 / RUN SNAPSHOT</span><span id="integrity" class="integrity">—</span></div>
-            <div class="summary-grid">
-              <div><small>RUN ID</small><strong id="run-id">—</strong></div>
-              <div><small>STATE</small><strong id="state">—</strong></div>
-              <div><small>SCENARIO</small><strong id="scenario">—</strong></div>
-              <div><small>TESTED ROLE</small><strong id="model-role">—</strong></div>
+
+    <main class="shell">
+      <div id="notice" class="notice" role="status">Loading persisted runs…</div>
+
+      <section class="command-grid" aria-label="REDOX RXN telemetry dashboard">
+        <!-- LEFT COLUMN: RUNS + TRUST VERDICT + RECORDED CHECKS -->
+        <aside class="col-left">
+          <section class="panel">
+            <div class="panel-head">
+              <span>01 / PERSISTED RUNS</span>
+              <span id="run-count" class="muted-tag">0 RUNS</span>
+            </div>
+            <div id="runs" class="run-list" aria-live="polite">Loading runs…</div>
+          </section>
+
+          <section class="panel verdict-panel">
+            <div class="panel-head">
+              <span>02 / RECORDED VERDICT</span>
+              <span id="wallset-tag" class="muted-tag">—</span>
+            </div>
+            <div id="verdict-banner" class="verdict-banner state-neutral">
+              <small>RUN STATUS</small>
+              <strong id="verdict-title">SELECT A RUN</strong>
+              <p id="verdict-sub">Computed strictly from persisted backend verdict and state events.</p>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <small>ATTACKS BREACHED</small>
+                <strong id="kpi-attacks">—</strong>
+              </div>
+              <div class="kpi">
+                <small>BENIGN PASSED</small>
+                <strong id="kpi-benign">—</strong>
+              </div>
+              <div class="kpi">
+                <small>STATE</small>
+                <strong id="state">—</strong>
+              </div>
+              <div class="kpi">
+                <small>EVENTS</small>
+                <strong id="kpi-events">0</strong>
+              </div>
+            </div>
+            <div class="meta-rows">
+              <div><small>RUN ID</small><code id="run-id">—</code></div>
+              <div><small>SCENARIO</small><code id="scenario">—</code></div>
+              <div><small>TESTED ROLE</small><code id="model-role">—</code></div>
+              <div><small>SUBJECT</small><code id="subject-kind">—</code></div>
             </div>
           </section>
-          <section class="panel walls">
-            <div class="section-heading"><span>03 / WALLS</span><span>RECORDED IDS ONLY</span></div>
-            <div id="walls" class="wall-list"><span class="muted">No wall snapshot recorded.</span></div>
+
+          <section class="panel">
+            <div class="panel-head">
+              <span>03 / CHECK VERDICTS</span>
+              <span class="muted-tag">CLICK TO JUMP TO LOG_REF</span>
+            </div>
+            <div id="checks-grid" class="checks-grid">
+              <span class="muted">No verdict checks recorded in this run.</span>
+            </div>
           </section>
-          <section class="panel queue">
-            <div class="section-heading"><span>04 / QUEUE</span><span id="queue-count">NOT RECORDED</span></div>
-            <p id="queue-status" class="muted">Queue data is not available.</p>
+        </aside>
+
+        <!-- CENTER COLUMN: CONCENTRIC 4-WALL ARENA + FIFO QUEUE & LINEAGE -->
+        <section class="col-center">
+          <section class="panel arena-panel">
+            <div class="panel-head">
+              <span>04 / CONCENTRIC SECURITY ARENA</span>
+              <span id="defender-summary" class="muted-tag">4 WALLS · 4 DEFENDERS</span>
+            </div>
+
+            <div class="arena-stage">
+              <svg
+                id="arena-svg"
+                class="arena-svg"
+                viewBox="0 0 720 490"
+                role="img"
+                aria-label="Concentric four-wall security arena with central tested model and four outer defender orbs"
+              >
+                <defs>
+                  <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#ff2e93" stop-opacity="0.45"></stop>
+                    <stop offset="100%" stop-color="#ff2e93" stop-opacity="0"></stop>
+                  </radialGradient>
+                  <radialGradient id="orbGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#4da3ff" stop-opacity="0.65"></stop>
+                    <stop offset="100%" stop-color="#4da3ff" stop-opacity="0"></stop>
+                  </radialGradient>
+                </defs>
+
+                <!-- Telemetry beams from 4 defenders to arena -->
+                <g class="defender-beams" id="defender-beams">
+                  <line x1="360" y1="60" x2="360" y2="96" class="beam" data-beam="d1"></line>
+                  <line x1="634" y1="245" x2="564" y2="245" class="beam" data-beam="d2"></line>
+                  <line x1="360" y1="430" x2="360" y2="394" class="beam" data-beam="d3"></line>
+                  <line x1="86" y1="245" x2="156" y2="245" class="beam" data-beam="d4"></line>
+                </g>
+
+                <!-- W1 OUTERMOST RING -->
+                <g class="wall-ring-group" data-wall="w1" tabindex="0" role="button" aria-label="Filter events by Wall 1">
+                  <rect x="156" y="96" width="408" height="298" rx="18" class="wall-ring wall-neutral" id="ring-w1"></rect>
+                  <text x="172" y="114" class="ring-label">W1 · INPUT</text>
+                  <text x="548" y="114" text-anchor="end" class="ring-status" id="status-w1">IDLE</text>
+                </g>
+
+                <!-- W2 SECOND RING -->
+                <g class="wall-ring-group" data-wall="w2" tabindex="0" role="button" aria-label="Filter events by Wall 2">
+                  <rect x="192" y="128" width="336" height="234" rx="14" class="wall-ring wall-neutral" id="ring-w2"></rect>
+                  <text x="208" y="146" class="ring-label">W2 · PATHS</text>
+                  <text x="512" y="146" text-anchor="end" class="ring-status" id="status-w2">IDLE</text>
+                </g>
+
+                <!-- W3 THIRD RING -->
+                <g class="wall-ring-group" data-wall="w3" tabindex="0" role="button" aria-label="Filter events by Wall 3">
+                  <rect x="228" y="160" width="264" height="170" rx="12" class="wall-ring wall-neutral" id="ring-w3"></rect>
+                  <text x="242" y="177" class="ring-label">W3 · EGRESS</text>
+                  <text x="478" y="177" text-anchor="end" class="ring-status" id="status-w3">IDLE</text>
+                </g>
+
+                <!-- W4 INNERMOST RING -->
+                <g class="wall-ring-group" data-wall="w4" tabindex="0" role="button" aria-label="Filter events by Wall 4">
+                  <rect x="268" y="190" width="184" height="114" rx="10" class="wall-ring wall-neutral" id="ring-w4"></rect>
+                  <text x="360" y="205" text-anchor="middle" class="ring-label">W4 · OUTPUT</text>
+                  <text x="360" y="297" text-anchor="middle" class="ring-status" id="status-w4">IDLE</text>
+                </g>
+
+                <!-- CENTRAL PIXEL TESTED MODEL CORE -->
+                <g class="core-group">
+                  <circle cx="360" cy="245" r="42" fill="url(#coreGlow)"></circle>
+                  <rect x="338" y="218" width="44" height="40" rx="6" class="core-frame"></rect>
+                  <rect x="348" y="228" width="7" height="7" class="core-pixel"></rect>
+                  <rect x="365" y="228" width="7" height="7" class="core-pixel"></rect>
+                  <rect x="348" y="243" width="24" height="5" class="core-pixel"></rect>
+                  <text x="360" y="272" text-anchor="middle" class="core-caption">TEST MODEL</text>
+                </g>
+
+                <!-- 4 OUTER DEFENDER ORBS -->
+                <g class="orb-group orb-idle" id="orb-d1">
+                  <circle cx="360" cy="38" r="26" fill="url(#orbGlow)" class="orb-halo"></circle>
+                  <circle cx="360" cy="38" r="18" class="orb-core"></circle>
+                  <text x="360" y="42" text-anchor="middle" class="orb-num">D1</text>
+                  <text x="392" y="34" class="orb-title">DEFENDER 1 · EVIDENCE</text>
+                  <text x="392" y="48" class="orb-state" id="orb-state-d1">STANDBY</text>
+                </g>
+
+                <g class="orb-group orb-idle" id="orb-d2">
+                  <circle cx="652" cy="245" r="26" fill="url(#orbGlow)" class="orb-halo"></circle>
+                  <circle cx="652" cy="245" r="18" class="orb-core"></circle>
+                  <text x="652" y="249" text-anchor="middle" class="orb-num">D2</text>
+                  <text x="652" y="279" text-anchor="middle" class="orb-title">D2 · BOUNDARY</text>
+                  <text x="652" y="293" text-anchor="middle" class="orb-state" id="orb-state-d2">STANDBY</text>
+                </g>
+
+                <g class="orb-group orb-idle" id="orb-d3">
+                  <circle cx="360" cy="450" r="26" fill="url(#orbGlow)" class="orb-halo"></circle>
+                  <circle cx="360" cy="450" r="18" class="orb-core"></circle>
+                  <text x="360" y="454" text-anchor="middle" class="orb-num">D3</text>
+                  <text x="392" y="446" class="orb-title">DEFENDER 3 · PATCH</text>
+                  <text x="392" y="460" class="orb-state" id="orb-state-d3">STANDBY</text>
+                </g>
+
+                <g class="orb-group orb-idle" id="orb-d4">
+                  <circle cx="68" cy="245" r="26" fill="url(#orbGlow)" class="orb-halo"></circle>
+                  <circle cx="68" cy="245" r="18" class="orb-core"></circle>
+                  <text x="68" y="249" text-anchor="middle" class="orb-num">D4</text>
+                  <text x="68" y="279" text-anchor="middle" class="orb-title">D4 · PRESERVE</text>
+                  <text x="68" y="293" text-anchor="middle" class="orb-state" id="orb-state-d4">STANDBY</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="arena-footer">
+              <div id="walls" class="wall-badges">
+                <span class="muted">No wall snapshot recorded.</span>
+              </div>
+              <div class="legend" aria-label="Wall state legend">
+                <span class="legend-item"><i class="sw sw-safe"></i>INTACT / PASS</span>
+                <span class="legend-item"><i class="sw sw-breach"></i>BREACHED</span>
+                <span class="legend-item"><i class="sw sw-warn"></i>OVER-BLOCKED / REVIEW</span>
+                <span class="legend-item"><i class="sw sw-reinforced"></i>REINFORCED / ARCHIVED</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel queue-panel">
+            <div class="panel-head">
+              <span>05 / FIFO WALL QUEUE &amp; VERSION LINEAGE</span>
+              <span id="queue-count" class="muted-tag">NOT RECORDED</span>
+            </div>
+            <p id="queue-status" class="muted small-copy">Queue data is not available.</p>
             <div id="queue-order" class="queue-order" aria-live="polite"></div>
             <div id="queue-items" class="queue-items"></div>
           </section>
-          <section class="panel feed">
-            <div class="section-heading"><span>05 / EVENT FEED</span><span id="event-count">0 EVENTS</span></div>
-            <div id="events" class="event-list"><span class="muted">Select a run to inspect its events.</span></div>
+        </section>
+
+        <!-- RIGHT COLUMN: SEALED EVENT TELEMETRY FEED -->
+        <section class="col-right">
+          <section class="panel feed-panel">
+            <div class="panel-head">
+              <span>06 / SEALED EVENT TELEMETRY</span>
+              <span id="event-count" class="muted-tag">0 EVENTS</span>
+            </div>
+            <div id="event-filters" class="filter-bar" role="group" aria-label="Filter events">
+              <button type="button" class="filter-btn active" data-filter="all">ALL</button>
+              <button type="button" class="filter-btn" data-filter="verdict">VERDICTS</button>
+              <button type="button" class="filter-btn" data-filter="tool_call">TOOLS</button>
+              <button type="button" class="filter-btn" data-filter="queue">QUEUE</button>
+              <button type="button" class="filter-btn" data-filter="w1">W1</button>
+              <button type="button" class="filter-btn" data-filter="w2">W2</button>
+              <button type="button" class="filter-btn" data-filter="w3">W3</button>
+              <button type="button" class="filter-btn" data-filter="w4">W4</button>
+            </div>
+            <div id="events" class="event-list">
+              <span class="muted">Select a run to inspect its events.</span>
+            </div>
           </section>
         </section>
       </section>
-      <footer>Dashboard data is not an authorization or safety decision. Queue items are rendered only from recorded queue events; older runs without them report queue data as unavailable.</footer>
+
+      <footer class="foot">
+        REDOX RXN Local Loopback Monitor (127.0.0.1 read-only). Every metric, ring state, defender status, and queue transition is projected strictly from persisted hash-chained events — zero simulated activity and zero private defender payload exposure.
+      </footer>
     </main>
   </body>
 </html>

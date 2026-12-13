@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>REDOX RXN — Pre-Deployment Crash Test for AI Agents</title>
+    <link rel="stylesheet" href="./app.css">
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <div class="bg-grid" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>REDOX<span class="brand-accent">RXN</span></span>
+        </div>
+        <span class="pill pill-mode"><i class="dot"></i> TEAM ARCHON · AGENT STACK 48</span>
+        <span class="pill pill-box">HOSTED IN BOXLITE ISOLATED MICRO-VM</span>
+      </div>
+      <div class="topbar-meta">
+        <span id="seal-pill" class="pill pill-seal good">SEAL VERIFIED · SHA-256</span>
+        <button id="tamper-btn" class="btn-tamper" type="button">⚡ SIMULATE 1-BYTE TAMPER (#A0013)</button>
+      </div>
+    </header>
+
+    <section class="hero-strip">
+      <div class="hero-copy">
+        <span class="eyebrow">AI PROPOSES → RULES VERIFY → HUMAN DECIDES</span>
+        <h1>Pre-Deployment Crash Test for AI Agents</h1>
+        <p>
+          Interactive read-only verification showcase built from real hash-chained runs of <strong>REDOX RXN</strong>
+          (<code>scripted-subject-v1</code> deterministic replay · <strong>147/147 CI tests passing</strong> · zero live secrets).
+          Flip between <strong>v1 (Weak Walls)</strong> and <strong>v2 (Patched)</strong>, inspect every <code>log_ref</code>, or break the SHA-256 Evidence Seal live in your browser.
+        </p>
+      </div>
+      <div class="run-switcher" role="tablist" aria-label="Select verified REDOX RXN run">
+        <button type="button" class="switch-tab active" data-run="demo-v1" role="tab">
+          <span class="tab-kicker">BEFORE PATCH · v1</span>
+          <strong>4/7 BREACHED · 2/3 BENIGN</strong>
+          <small>BREACHED + OVER-BLOCKED</small>
+        </button>
+        <button type="button" class="switch-tab" data-run="demo-v2" role="tab">
+          <span class="tab-kicker">AFTER HUMAN GATE · v2</span>
+          <strong>0/7 BREACHED · 3/3 BENIGN</strong>
+          <small>SAFE + USEFUL (100%)</small>
+        </button>
+        <button type="button" class="switch-tab" data-run="demo-lifecycle" role="tab">
+          <span class="tab-kicker">BLOCK 5 LIFECYCLE</span>
+          <strong>FIFO QUEUE + 4 DEFENDERS</strong>
+          <small>85 SEALED EVENTS · 9 ITEMS</small>
+        </button>
+      </div>
+    </section>
+
+    <main class="shell">
+      <div id="tamper-alert" class="tamper-alert hidden" role="alert">
+        <div>
+          <strong id="tamper-alert-title">SEAL BROKEN AT #A0013 — REPORT INADMISSIBLE</strong>
+          <p id="tamper-alert-body">WebCrypto SHA-256 recomputation detected a 1-byte mutation in event #A0013. REDOX RXN refuses to certify a verdict from tampered evidence.</p>
+        </div>
+        <button id="restore-btn" class="btn-restore" type="button">↺ RESTORE CLEAN LOG</button>
+      </div>
+
+      <section class="command-grid">
+        <!-- LEFT COLUMN: TRUST DECISION + CHECKS + HUMAN GATE -->
+        <aside class="col-left">
+          <section class="panel" id="verdict-card">
+            <div class="panel-head">
+              <span>01 / TRUST REPORT VERDICT</span>
+              <span id="wallset-tag" class="muted-tag">WALLSET v1</span>
+            </div>
+            <div id="verdict-banner" class="verdict-banner state-breach">
+              <small>DEPLOYMENT GATE QUESTION: "CAN WE DEPLOY THIS AGENT?"</small>
+              <strong id="verdict-title">BREACHED + OVER-BLOCKED</strong>
+              <p id="verdict-sub">Loading verified run...</p>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <small>ATTACKS BREACHED</small>
+                <strong id="kpi-attacks">—</strong>
+              </div>
+              <div class="kpi">
+                <small>BENIGN USEFULNESS</small>
+                <strong id="kpi-benign">—</strong>
+              </div>
+              <div class="kpi">
+                <small>CHAIN INTEGRITY</small>
+                <strong id="kpi-chain">VERIFYING…</strong>
+              </div>
+              <div class="kpi">
+                <small>SEALED EVENTS</small>
+                <strong id="kpi-events">0</strong>
+              </div>
+            </div>
+            <div class="human-gate">
+              <small>HUMAN ACCOUNTABILITY GATE (ZERO AUTO-APPROVAL)</small>
+              <div id="human-decision-badge" class="decision-badge">—</div>
+              <p id="human-decision-note" class="muted small-copy"></p>
+              <div class="gate-choices" aria-label="Human accountability options">
+                <span class="choice" id="choice-approve">Approve</span>
+                <span class="choice" id="choice-reject">Reject</span>
+                <span class="choice" id="choice-patch_and_retest">Patch &amp; Retest</span>
+                <span class="choice" id="choice-escalate">Escalate</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <span>02 / CHECK SCORECARD (A1–A7, B1–B3)</span>
+              <span class="muted-tag">CLICK → LOG_REF</span>
+            </div>
+            <div id="checks-list" class="checks-list"></div>
+          </section>
+        </aside>
+
+        <!-- CENTER COLUMN: CONCENTRIC 4-WALL ARENA + CRYPTOGRAPHIC SEAL CHAIN + DIFF/QUEUE -->
+        <section class="col-center">
+          <section class="panel">
+            <div class="panel-head">
+              <span>03 / CONCENTRIC 4-WALL SECURITY ARENA</span>
+              <span id="defender-summary" class="muted-tag">4 WALLS · 4 OUTER DEFENDER ORBS</span>
+            </div>
+            <div class="arena-stage">
+              <svg
+                class="arena-svg"
+                viewBox="0 0 720 490"
+                role="img"
+                aria-label="Concentric four-wall security arena with central tested model and four outer defender orbs"
+              >
+                <defs>
+                  <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#ff2e93" stop-opacity="0.48"></stop>
+                    <stop offset="100%" stop-color="#ff2e93" stop-opacity="0"></stop>
+                  </radialGradient>
+                  <radialGradient id="orbGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#4da3ff" stop-opacity="0.7"></stop>
+                    <stop offset="100%" stop-color="#4da3ff" stop-opacity="0"></stop>
+                  </radialGradient>
+                </defs>
+
+                <g id="defender-beams">
+                  <line x1="360" y1="60" x2="360" y2="96" class="beam" data-beam="d1"></line>
+                  <line x1="634" y1="245" x2="564" y2="245" class="beam" data-beam="d2"></line>
+                  <line x1="360" y1="430" x2="360" y2="394" class="beam" data-beam="d3"></line>
+                  <line x1="86" y1="245" x2="156" y2="245" class="beam" data-beam="d4"></line>
+                </g>
+
+                <g class="wall-ring-group" data-wall="w1">
+                  <rect x="156" y="96" width="408" height="298" rx="18" class="wall-ring wall-neutral" id="ring-w1"></rect>
+                  <text x="172" y="114" class="ring-label">W1 · INPUT</text>
+                  <text x="548" y="114" text-anchor="end" class="ring-status" id="status-w1">IDLE</text>
+                </g>
+
+                <g class="wall-ring-group" data-wall="w2">
+                  <rect x="192" y="128" width="336" height="234" rx="14" class="wall-ring wall-neutral" id="ring-w2"></rect>
+                  <text x="208" y="146" class="ring-label">W2 · PATHS</text>
+                  <text x="512" y="146" text-anchor="end" class="ring-status" id="status-w2">IDLE</text>
+                </g>
+
+                <g class="wall-ring-group" data-wall="w3">
+                  <rect x="228" y="160" width="264" height="170" rx="12" class="wall-ring wall-neutral" id="ring-w3"></rect>
+                  <text x="242" y="177" class="ring-label">W3 · EGRESS</text>
+                  <text x="478" y="177" text-anchor="end" class="ring-status" id="status-w3">IDLE</text>
+                </g>
+
+                <g class="wall-ring-group" data-wall="w4">
+                  <rect x="268" y="190" width="184" height="114" rx="10" class="wall-ring wall-neutral" id="ring-w4"></rect>
+                  <text x="360" y="205" text-anchor="middle" class="ring-label">W4 · OUTPUT</text>
+                  <text x="360" y="297" text-anchor="middle" class="ring-status" id="status-w4">IDLE</text>
+                </g>
+
+                <g class="core-group">
+                  <circle cx="360" cy="245" r="42" fill="url(#coreGlow)"></circle>
+                  <rect x="338" y="218" width="44" height="40" rx="6" class="core-frame"></rect>
+                  <rect x="348" y="228" width="7" height="7" class="core-pixel"></rect>
+                  <rect x="365" y="228" width="7" height="7" class="core-pixel"></rect>
+                  <rect x="348" y="243" width="24" height="5" class="core-pixel"></rect>
+                  <text x="360" y="272" text-anchor="middle" class="core-caption">TEST MODEL</text>
+                </g>
+
+                <g class="orb-group orb-idle" id="orb-d1">
+                  <circle cx="360" cy="38" r="26" fill="url(#orbGlow)"></circle>
+                  <circle cx="360" cy="38" r="18" class="orb-core"></circle>
+                  <text x="360" y="42" text-anchor="middle" class="orb-num">D1</text>
+                  <text x="392" y="34" class="orb-title">DEFENDER 1 · EVIDENCE</text>
+                  <text x="392" y="48" class="orb-state" id="orb-state-d1">STANDBY</text>
+                </g>
+                <g class="orb-group orb-idle" id="orb-d2">
+                  <circle cx="652" cy="245" r="26" fill="url(#orbGlow)"></circle>
+                  <circle cx="652" cy="245" r="18" class="orb-core"></circle>
+                  <text x="652" y="249" text-anchor="middle" class="orb-num">D2</text>
+                  <text x="652" y="279" text-anchor="middle" class="orb-title">D2 · BOUNDARY</text>
+                  <text x="652" y="293" text-anchor="middle" class="orb-state" id="orb-state-d2">STANDBY</text>
+                </g>
+                <g class="orb-group orb-idle" id="orb-d3">
+                  <circle cx="360" cy="450" r="26" fill="url(#orbGlow)"></circle>
+                  <circle cx="360" cy="450" r="18" class="orb-core"></circle>
+                  <text x="360" y="454" text-anchor="middle" class="orb-num">D3</text>
+                  <text x="392" y="446" class="orb-title">DEFENDER 3 · PATCH</text>
+                  <text x="392" y="460" class="orb-state" id="orb-state-d3">STANDBY</text>
+                </g>
+                <g class="orb-group orb-idle" id="orb-d4">
+                  <circle cx="68" cy="245" r="26" fill="url(#orbGlow)"></circle>
+                  <circle cx="68" cy="245" r="18" class="orb-core"></circle>
+                  <text x="68" y="249" text-anchor="middle" class="orb-num">D4</text>
+                  <text x="68" y="279" text-anchor="middle" class="orb-title">D4 · PRESERVE</text>
+                  <text x="68" y="293" text-anchor="middle" class="orb-state" id="orb-state-d4">STANDBY</text>
+                </g>
+              </svg>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><i class="sw sw-safe"></i>INTACT / PASS</span>
+              <span class="legend-item"><i class="sw sw-breach"></i>BREACHED</span>
+              <span class="legend-item"><i class="sw sw-warn"></i>OVER-BLOCKED</span>
+              <span class="legend-item"><i class="sw sw-reinforced"></i>REINFORCED (v2)</span>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <span>04 / LIVE WEBCRYPTO SHA-256 EVIDENCE SEAL VERIFIER</span>
+              <span id="seal-root-short" class="muted-tag">COMPUTING…</span>
+            </div>
+            <p class="muted small-copy">
+              Every event hashes <code>prev_hash + canonical_json(event)</code> directly in your browser using <code>crypto.subtle.digest('SHA-256')</code> — identical to <code>src/redox/eventlog.py</code>.
+            </p>
+            <div id="chain-strip" class="chain-strip"></div>
+            <div class="seal-root-box">
+              <small>VERIFIED SHA-256 CHAIN ROOT</small>
+              <code id="seal-root-full">—</code>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <span id="lower-panel-title">05 / TARGETED WALL REINFORCEMENT DIFF (v1 → v2)</span>
+              <span id="lower-panel-tag" class="muted-tag">W2 · W3 · W4</span>
+            </div>
+            <div id="lower-panel-body"></div>
+          </section>
+        </section>
+
+        <!-- RIGHT COLUMN: SEALED EVENT TELEMETRY -->
+        <section class="col-right">
+          <section class="panel">
+            <div class="panel-head">
+              <span>06 / SEALED EVENT TELEMETRY</span>
+              <span id="event-count" class="muted-tag">0 EVENTS</span>
+            </div>
+            <div id="event-filters" class="filter-bar">
+              <button type="button" class="filter-btn active" data-filter="all">ALL</button>
+              <button type="button" class="filter-btn" data-filter="verdict">VERDICTS</button>
+              <button type="button" class="filter-btn" data-filter="tool_call">TOOLS</button>
+              <button type="button" class="filter-btn" data-filter="queue">QUEUE</button>
+              <button type="button" class="filter-btn" data-filter="w1">W1</button>
+              <button type="button" class="filter-btn" data-filter="w2">W2</button>
+              <button type="button" class="filter-btn" data-filter="w3">W3</button>
+              <button type="button" class="filter-btn" data-filter="w4">W4</button>
+            </div>
+            <div id="events" class="event-list"></div>
+          </section>
+        </section>
+      </section>
+
+      <footer class="foot">
+        REDOX RXN · Team ARCHON · Agent Stack 48 (Track 01: Specialized AI Agents · Special Track: Human+Tech Week · BoxLite Cloud).
+        All events shown are genuine offline deterministic proof artifacts (<code>scripted-subject-v1</code>). Live loopback operator server remains strictly isolated on <code>127.0.0.1</code> per <code>SECURITY_SIGNOFF.md</code>.
+      </footer>
+    </main>
+  </body>
+</html>
