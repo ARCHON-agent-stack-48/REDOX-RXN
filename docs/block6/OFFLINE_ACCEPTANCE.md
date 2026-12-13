@@ -33,6 +33,7 @@ which evidence proves them, and what remains outside the offline boundary.
 | Dashboard matches persisted evidence | API projection equals controller queue; rows carry backend `event_id`/`log_ref`/`ts`/`seq`; duplicate delivery idempotent; tamper and malformed snapshots are errors | `tests/test_dashboard_mapping.py`, `tests/test_dashboard_queue.py`, `tests/test_dashboard.py` |
 | Full end-to-end lifecycle | Queue → breach → four defenders → gate → append → retest → archive → complete, replayed by a dashboard | `tests/test_lifecycle_acceptance.py::test_full_offline_lifecycle_is_replayable_by_a_dashboard` |
 | Isolation and emergency stop | No network/shell integration; emergency-stop drill cancels the queue, blocks every role, and records external shutdown evidence | `tests/test_isolation.py` |
+| Live-run plan preflight | Plan shape, placeholder rejection, credential-variable presence, and no secret values in output | `tests/test_preflight.py` |
 
 ## 3. Reproduce locally
 
