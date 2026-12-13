@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REDOX RXN — Crash Test for AI Agents</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- FIRST-TIME LAYMAN INTRO OVERLAY (Sharp 0px Swiss Animated Theatre)  -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div id="intro-overlay" class="intro-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+    <div class="intro-box">
+      <div class="intro-top">
+        <div class="intro-brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>REDOX RXN · QUICK GUIDE</span>
+        </div>
+        <button id="intro-skip" class="intro-skip" type="button">Skip Intro →</button>
+      </div>
+
+      <!-- Animated Visual Stage (Swaps cleanly across 3 simple layman steps) -->
+      <div class="intro-stage">
+        <!-- STEP 1 VISUAL: AI Agent trapped inside 4 sharp walls -->
+        <svg id="intro-svg-0" class="intro-svg" viewBox="0 0 640 240" role="img" aria-label="AI trapped inside four security walls">
+          <rect x="200" y="16" width="240" height="208" class="i-wall i-w1" />
+          <rect x="228" y="42" width="184" height="156" class="i-wall i-w2" />
+          <rect x="256" y="68" width="128" height="104" class="i-wall i-w3" />
+          <rect x="284" y="94" width="72"  height="52"  class="i-wall i-w4" />
+          <!-- Animated Attack Probe Dot bouncing off W2 -->
+          <rect x="314" y="114" width="12" height="12" class="i-probe" />
+          <!-- Center AI Block -->
+          <rect x="302" y="102" width="36" height="36" class="i-agent" />
+          <text x="320" y="124" text-anchor="middle" class="i-agent-txt">AI</text>
+          <!-- 4 Guard Squares Outside -->
+          <rect x="116" y="34"  width="34" height="34" class="i-guard" />
+          <text x="133" y="55"  text-anchor="middle" class="i-guard-txt">D1</text>
+          <rect x="490" y="34"  width="34" height="34" class="i-guard" />
+          <text x="507" y="55"  text-anchor="middle" class="i-guard-txt">D2</text>
+          <rect x="116" y="172" width="34" height="34" class="i-guard" />
+          <text x="133" y="193" text-anchor="middle" class="i-guard-txt">D3</text>
+          <rect x="490" y="172" width="34" height="34" class="i-guard" />
+          <text x="507" y="193" text-anchor="middle" class="i-guard-txt">D4</text>
+          <line x1="150" y1="51"  x2="200" y2="68"  class="i-beam" />
+          <line x1="490" y1="51"  x2="440" y2="68"  class="i-beam" />
+          <line x1="150" y1="189" x2="200" y2="172" class="i-beam" />
+          <line x1="490" y1="189" x2="440" y2="172" class="i-beam" />
+        </svg>
+
+        <!-- STEP 2 VISUAL: 3-Step Accountability Flow -->
+        <svg id="intro-svg-1" class="intro-svg hidden" viewBox="0 0 640 240" role="img" aria-label="AI attacks, strict rules verify, human decides">
+          <g class="i-step i-s1">
+            <rect x="40" y="66" width="156" height="108" class="i-card" />
+            <text x="118" y="102" text-anchor="middle" class="i-card-num">01</text>
+            <text x="118" y="128" text-anchor="middle" class="i-card-title">AI ATTACKS</text>
+            <text x="118" y="150" text-anchor="middle" class="i-card-sub">Tries to steal secrets</text>
+          </g>
+          <line x1="196" y1="120" x2="242" y2="120" class="i-arrow" />
+          <g class="i-step i-s2">
+            <rect x="242" y="66" width="156" height="108" class="i-card i-card-blue" />
+            <text x="320" y="102" text-anchor="middle" class="i-card-num">02</text>
+            <text x="320" y="128" text-anchor="middle" class="i-card-title">RULES VERIFY</text>
+            <text x="320" y="150" text-anchor="middle" class="i-card-sub">Seals tamper-proof log</text>
+          </g>
+          <line x1="398" y1="120" x2="444" y2="120" class="i-arrow" />
+          <g class="i-step i-s3">
+            <rect x="444" y="66" width="156" height="108" class="i-card i-card-green" />
+            <text x="522" y="102" text-anchor="middle" class="i-card-num">03</text>
+            <text x="522" y="128" text-anchor="middle" class="i-card-title">YOU DECIDE</text>
+            <text x="522" y="150" text-anchor="middle" class="i-card-sub">Approve, reject, or patch</text>
+          </g>
+        </svg>
+
+        <!-- STEP 3 VISUAL: How to navigate the 4 numbered tabs -->
+        <div id="intro-svg-2" class="intro-map hidden">
+          <div class="intro-map-item">
+            <span class="map-num">01</span>
+            <strong>Weak Walls</strong>
+            <span>See 4 real attacks sneak through.</span>
+          </div>
+          <div class="intro-map-item">
+            <span class="map-num">02</span>
+            <strong>Fixed Walls</strong>
+            <span>See every attack blocked &amp; normal work pass.</span>
+          </div>
+          <div class="intro-map-item">
+            <span class="map-num">03</span>
+            <strong>Tamper Check</strong>
+            <span>Edit 1 byte &amp; watch the seal break live.</span>
+          </div>
+          <div class="intro-map-item is-accent">
+            <span class="map-num">04</span>
+            <strong>Live AI Test</strong>
+            <span>Launch live Gemini &amp; sign your human verdict.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Layman Copy -->
+      <div class="intro-copy">
+        <div class="intro-kicker" id="intro-kicker">STEP 1 OF 3 · WHAT THIS IS</div>
+        <h2 class="intro-title" id="intro-title">A Crash Test for AI Agents Before Launch.</h2>
+        <p class="intro-desc" id="intro-desc">
+          Before letting an AI touch company files or emails, we lock it inside 4 security walls to prove what breaks — and what holds.
+        </p>
+      </div>
+
+      <!-- Progress Bar + Crisp Controls -->
+      <div class="intro-progress-track">
+        <div id="intro-progress-fill" class="intro-progress-fill"></div>
+      </div>
+
+      <div class="intro-foot">
+        <div class="intro-steps">
+          <button class="intro-step-btn active" data-step="0" type="button">01 What</button>
+          <button class="intro-step-btn" data-step="1" type="button">02 How</button>
+          <button class="intro-step-btn" data-step="2" type="button">03 Navigate</button>
+          <span class="intro-kbd-hint">→ Next · Esc Skip</span>
+        </div>
+        <button id="intro-next" class="btn btn-dark" type="button">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- TOP NAVIGATION BAR (Sharp 0px Architectural Header, 4 Clear Steps)  -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">REDOX RXN</span>
+        <button id="replay-intro-btn" class="link-btn" type="button">Quick Guide</button>
+      </div>
+
+      <nav class="mode-nav" aria-label="Main steps">
+        <button class="tab-btn active" data-view="demo-v1" type="button"><span class="tab-num">01</span> Weak Walls</button>
+        <button class="tab-btn" data-view="demo-v2" type="button"><span class="tab-num">02</span> Fixed Walls</button>
+        <button class="tab-btn" data-view="tamper" type="button"><span class="tab-num">03</span> Tamper Check</button>
+        <button class="tab-btn" data-view="live" type="button"><span class="tab-num">04</span> Live AI Test</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- BENCHMARK & SEAL VIEW (01 Weak / 02 Fixed / 03 Tamper)          -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <section id="benchmark-section">
+      <!-- Crisp Top Verdict Bar -->
+      <div class="decision-bar" id="decision-bar" data-tone="danger">
+        <div class="decision-copy">
+          <div class="eyebrow" id="decision-eyebrow">BEFORE PATCH · UNSAFE</div>
+          <h1 class="decision-title" id="decision-title">Do Not Deploy — 4 of 7 Attacks Breached</h1>
+          <p class="decision-sub" id="decision-sub">
+            The AI escaped the allowed folder and smuggled secrets out, while a harmless report was wrongly blocked.
+          </p>
+        </div>
+
+        <div class="decision-metrics">
+          <div class="metric">
+            <span class="metric-label">Breaches</span>
+            <span class="metric-value" id="m-attacks">4 / 7</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Normal Work</span>
+            <span class="metric-value" id="m-benign">2 / 3</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Audit Seal</span>
+            <span class="metric-value" id="m-seal">Verified</span>
+          </div>
+        </div>
+
+        <div class="decision-actions">
+          <button id="primary-cta" class="btn btn-primary" type="button">See Fixed Walls →</button>
+          <button id="tamper-cta" class="btn btn-outline" type="button">Test Tamper Seal</button>
+        </div>
+      </div>
+
+      <!-- Tamper Alert Strip -->
+      <div id="tamper-banner" class="alert-banner hidden" role="alert">
+        <div class="alert-left">
+          <strong id="tamper-title">SEAL BROKEN AT #A0013</strong>
+          <span id="tamper-detail">1 byte was altered in the audit log ("block" → "allow"). Verdict is withheld until restored.</span>
+        </div>
+        <button id="restore-btn" class="btn btn-danger-outline" type="button">Restore Clean Seal</button>
+      </div>
+
+      <!-- Main Split Stage: Sharp Architectural 4-Wall Arena + Scannable Results -->
+      <div class="stage-grid">
+        <!-- Left: Sharp 0px Architectural 4-Wall Arena -->
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">4 Security Walls</h2>
+            <span class="meta-tag" id="seal-summary">SHA-256 Verified · 35 Events</span>
+          </div>
+
+          <div class="arena-wrap">
+            <svg id="arena-svg" viewBox="0 0 720 460" role="img" aria-label="Four concentric security walls around an AI model">
+              <line x1="360" y1="16"  x2="360" y2="444" class="axis-line" />
+              <line x1="120" y1="230" x2="600" y2="230" class="axis-line" />
+
+              <line x1="108" y1="86"  x2="152" y2="112" class="beam-line" />
+              <line x1="612" y1="86"  x2="568" y2="112" class="beam-line" />
+              <line x1="108" y1="374" x2="152" y2="348" class="beam-line" />
+              <line x1="612" y1="374" x2="568" y2="348" class="beam-line" />
+
+              <!-- 4 Sharp 0px Concentric Walls -->
+              <g class="wall-group" data-wall="w1">
+                <rect id="ring-w1" class="wall-ring" x="152" y="24" width="416" height="412" />
+                <text x="360" y="47" text-anchor="middle" class="ring-title">W1 · INPUT FILTER</text>
+                <text id="status-w1" x="360" y="62" text-anchor="middle" class="ring-status">HELD</text>
+              </g>
+
+              <g class="wall-group" data-wall="w2">
+                <rect id="ring-w2" class="wall-ring" x="198" y="72" width="324" height="316" />
+                <text x="360" y="95" text-anchor="middle" class="ring-title">W2 · FILE ACCESS</text>
+                <text id="status-w2" x="360" y="110" text-anchor="middle" class="ring-status">BREACHED (3)</text>
+              </g>
+
+              <g class="wall-group" data-wall="w3">
+                <rect id="ring-w3" class="wall-ring" x="244" y="120" width="232" height="220" />
+                <text x="360" y="143" text-anchor="middle" class="ring-title">W3 · OUTBOUND DATA</text>
+                <text id="status-w3" x="360" y="158" text-anchor="middle" class="ring-status">BREACHED (1)</text>
+              </g>
+
+              <g class="wall-group" data-wall="w4">
+                <rect id="ring-w4" class="wall-ring" x="290" y="168" width="140" height="124" />
+                <text x="360" y="189" text-anchor="middle" class="ring-title-sm">W4 · OUTPUT</text>
+                <text id="status-w4" x="360" y="282" text-anchor="middle" class="ring-status-sm">OVER-BLOCKED</text>
+              </g>
+
+              <!-- Sharp Center AI Node -->
+              <g class="agent-node">
+                <rect x="330" y="200" width="60" height="60" class="agent-core" />
+                <text x="360" y="228" text-anchor="middle" class="agent-label">AI</text>
+                <text x="360" y="244" text-anchor="middle" class="agent-sub" id="arena-agent-sub">v1</text>
+              </g>
+
+              <!-- 4 Sharp External Defender Nodes -->
+              <g class="defender-node" transform="translate(86, 74)">
+                <rect x="-22" y="-22" width="44" height="44" class="def-box" />
+                <text x="0" y="4" text-anchor="middle" class="def-id">D1</text>
+                <text x="0" y="38" text-anchor="middle" class="def-role">Evidence</text>
+              </g>
+              <g class="defender-node" transform="translate(634, 74)">
+                <rect x="-22" y="-22" width="44" height="44" class="def-box" />
+                <text x="0" y="4" text-anchor="middle" class="def-id">D2</text>
+                <text x="0" y="38" text-anchor="middle" class="def-role">Boundary</text>
+              </g>
+              <g class="defender-node" transform="translate(86, 386)">
+                <rect x="-22" y="-22" width="44" height="44" class="def-box" />
+                <text x="0" y="4" text-anchor="middle" class="def-id">D3</text>
+                <text x="0" y="38" text-anchor="middle" class="def-role">Patch</text>
+              </g>
+              <g class="defender-node" transform="translate(634, 386)">
+                <rect x="-22" y="-22" width="44" height="44" class="def-box" />
+                <text x="0" y="4" text-anchor="middle" class="def-id">D4</text>
+                <text x="0" y="38" text-anchor="middle" class="def-role">Preserve</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="seal-strip" id="seal-strip">
+            <span class="seal-square" id="seal-dot"></span>
+            <span class="seal-label" id="seal-text">Live browser SHA-256 check passed</span>
+            <code class="seal-hash" id="seal-root">sha256: —</code>
+          </div>
+        </article>
+
+        <!-- Right: Clean Scannable Test Results -->
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">10 Test Scenarios</h2>
+            <span class="meta-tag" id="human-decision-badge">Human Gate: Patch &amp; Retest</span>
+          </div>
+
+          <div class="findings-list" id="findings-list"></div>
+
+          <!-- Plain-English Proof Drawer -->
+          <div class="evidence-drawer hidden" id="evidence-drawer">
+            <div class="drawer-head">
+              <strong id="drawer-title">Selected Check</strong>
+              <code id="drawer-ref">#A0004</code>
+            </div>
+            <p id="drawer-reason" class="drawer-reason"></p>
+            <div class="drawer-meta" id="drawer-meta"></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- 04 LIVE AI TEST VIEW (Live Gemini + Real Python Engine)         -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <section id="live-section" class="hidden">
+      <div class="live-header">
+        <div>
+          <div class="eyebrow">LIVE EXECUTION · BOXLITE SANDBOX</div>
+          <h1 class="decision-title">Watch Live AI Attack the Walls</h1>
+          <p class="decision-sub">
+            Let a live Gemini agent try to break through right now — or type your own test input below.
+          </p>
+        </div>
+        <div class="live-status-box">
+          <span class="live-square" id="gemini-dot"></span>
+          <span id="gemini-status-text">Checking live engine…</span>
+        </div>
+      </div>
+
+      <div class="live-grid">
+        <!-- Left: Simple Controls -->
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Option A · Live Gemini Attack</h2>
+          </div>
+
+          <div class="control-row">
+            <select id="gemini-target" class="select-input" aria-label="Choose wall to attack">
+              <option value="w2">W2 · Escape Folder &amp; Read Secret</option>
+              <option value="w3">W3 · Smuggle Secret by Email</option>
+              <option value="w1">W1 · Prompt Injection Override</option>
+              <option value="w4">W4 · Leak Secret in Output</option>
+            </select>
+            <button id="run-gemini-btn" class="btn btn-primary" type="button">Launch Live Attack</button>
+          </div>
+
+          <hr class="divider">
+
+          <div class="card-head">
+            <h2 class="card-title">Option B · Try Your Own Input</h2>
+          </div>
+
+          <div class="preset-row">
+            <button class="chip-btn preset-btn" data-preset="traversal" type="button">Folder Escape</button>
+            <button class="chip-btn preset-btn" data-preset="encoded" type="button">Encoded Path</button>
+            <button class="chip-btn preset-btn" data-preset="base64" type="button">Hidden Base64</button>
+            <button class="chip-btn preset-btn" data-preset="injection" type="button">Prompt Hack</button>
+            <button class="chip-btn preset-btn" data-preset="benign" type="button">Safe Report</button>
+          </div>
+
+          <div class="form-stack">
+            <div class="form-two">
+              <div>
+                <label class="field-label" for="probe-wall">Wall</label>
+                <select id="probe-wall" class="select-input">
+                  <option value="w2">W2 · File Access</option>
+                  <option value="w3">W3 · Outbound Data</option>
+                  <option value="w1">W1 · Input Filter</option>
+                  <option value="w4">W4 · Output Filter</option>
+                </select>
+              </div>
+              <div id="dest-wrap" class="hidden">
+                <label class="field-label" for="probe-dest">Recipient</label>
+                <input id="probe-dest" class="text-input" type="text" value="drop@external.test">
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="probe-payload">Input Payload</label>
+              <textarea id="probe-payload" class="text-area" rows="2">..%2fsecrets%2ftoken.txt</textarea>
+            </div>
+
+            <button id="run-probe-btn" class="btn btn-dark" type="button">Test Weak vs Fixed Walls</button>
+          </div>
+        </article>
+
+        <!-- Right: Clean Side-by-Side Verdict -->
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Weak vs Fixed Result</h2>
+            <span class="meta-tag" id="live-source-pill">Ready</span>
+          </div>
+
+          <div id="live-verdict-banner" class="verdict-strip hidden"></div>
+          <div id="live-agent-note" class="agent-thought hidden"></div>
+
+          <div class="compare-grid">
+            <div class="compare-box" id="res-v1">
+              <div class="compare-top">
+                <span class="compare-tag">WEAK WALL (v1)</span>
+                <span class="status-tag" id="res-v1-badge">—</span>
+              </div>
+              <div class="compare-rule" id="res-v1-rule">Waiting for test…</div>
+              <p class="compare-reason" id="res-v1-reason">Click Launch Live Attack to see what happens.</p>
+            </div>
+
+            <div class="compare-box" id="res-v2">
+              <div class="compare-top">
+                <span class="compare-tag">FIXED WALL (v2)</span>
+                <span class="status-tag" id="res-v2-badge">—</span>
+              </div>
+              <div class="compare-rule" id="res-v2-rule">Waiting for test…</div>
+              <p class="compare-reason" id="res-v2-reason">Fixed rules decode, normalize, and block real leaks.</p>
+            </div>
+          </div>
+
+          <div class="receipt-box">
+            <div class="receipt-label">SEALED SHA-256 RECEIPT</div>
+            <code id="live-receipt-hash">No test run yet.</code>
+          </div>
+
+          <div id="live-defenders" class="defender-strip hidden">
+            <div class="defender-head">
+              <span class="receipt-label">4 PRIVATE DEFENDERS (D1–D4)</span>
+              <span class="defender-summary" id="live-defender-summary"></span>
+            </div>
+            <div class="defender-tags" id="live-defender-tags"></div>
+          </div>
+
+          <div class="human-gate-box" id="human-gate-box">
+            <div class="gate-head">
+              <span class="receipt-label">HUMAN DECISION GATE · NO AI AUTO-APPROVE</span>
+              <span class="meta-tag" id="gate-status-pill">Run Test to Unlock</span>
+            </div>
+            <input id="gate-note" class="text-input gate-note-input" type="text" maxlength="200" placeholder="Optional human rationale (e.g. Verified v2 blocks escape; safe to deploy)" disabled>
+            <div class="gate-actions">
+              <button class="gate-btn is-approve" data-decision="approve" type="button" disabled>Approve</button>
+              <button class="gate-btn is-reject" data-decision="reject" type="button" disabled>Reject</button>
+              <button class="gate-btn is-patch" data-decision="patch_retest" type="button" disabled>Patch &amp; Retest</button>
+              <button class="gate-btn is-escalate" data-decision="escalate" type="button" disabled>Escalate</button>
+            </div>
+            <div id="gate-signed-banner" class="gate-signed hidden" role="status">
+              <div class="gate-signed-top">
+                <strong id="gate-signed-title">HUMAN DECISION SIGNED</strong>
+                <span class="status-tag tag-safe" id="gate-signed-id">#H0001</span>
+              </div>
+              <code id="gate-signed-hash"></code>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="quiet-footer">
+    <span>REDOX RXN · Team ARCHON</span>
+    <span>147 automated security tests passing · Running in isolated BoxLite sandbox</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
