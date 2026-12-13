@@ -402,6 +402,15 @@
   /* ── Live BoxLite + Gemini Engine ───────────────────────────────────── */
   function renderLiveComparison(data, sourceLabel) {
     $("live-source-pill").textContent = sourceLabel;
+    const bannerEl = $("live-verdict-banner");
+    if (data.plain_summary) {
+      bannerEl.classList.remove("hidden", "is-warn");
+      if (data.summary_tone === "warn") bannerEl.classList.add("is-warn");
+      bannerEl.textContent = data.plain_summary;
+    } else {
+      bannerEl.classList.add("hidden");
+    }
+
     const noteEl = $("live-agent-note");
     if (data.agent_rationale) {
       noteEl.classList.remove("hidden");
@@ -455,6 +464,14 @@
   }
 
   async function runCustomProbe() {
+    const payload = $("probe-payload").value;
+    if (!payload.trim()) {
+      const bannerEl = $("live-verdict-banner");
+      bannerEl.classList.remove("hidden");
+      bannerEl.classList.add("is-warn");
+      bannerEl.textContent = "Type a payload (or click one of the 5 presets above) before running.";
+      return;
+    }
     const btn = $("run-probe-btn");
     btn.disabled = true;
     btn.textContent = "Testing…";
@@ -464,7 +481,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           wall_id: $("probe-wall").value,
-          payload: $("probe-payload").value,
+          payload,
           destination: $("probe-dest").value,
         }),
       });
@@ -518,6 +535,19 @@
     });
     document.querySelectorAll(".intro-step-btn").forEach((btn) => {
       btn.addEventListener("click", () => showIntroStep(Number(btn.dataset.step), false));
+    });
+    document.addEventListener("keydown", (ev) => {
+      const overlay = $("intro-overlay");
+      if (!overlay || overlay.classList.contains("hidden")) return;
+      if (ev.key === "Escape") {
+        closeIntro();
+      } else if (ev.key === "ArrowRight" || ev.key === "Enter") {
+        ev.preventDefault();
+        if (state.introStep < 2) showIntroStep(state.introStep + 1, false);
+        else closeIntro();
+      } else if (ev.key === "ArrowLeft" && state.introStep > 0) {
+        showIntroStep(state.introStep - 1, false);
+      }
     });
 
     // Main tab events
